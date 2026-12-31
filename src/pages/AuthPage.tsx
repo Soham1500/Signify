@@ -2,6 +2,7 @@ import { useState } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
+  Download,
   Eye,
   EyeOff,
   Hand,
@@ -12,8 +13,10 @@ import {
   Sparkles,
   User,
   Users,
+  X,
 } from 'lucide-react';
 import { SignIllustration } from '../components/SignIllustration';
+import { GetApp } from './GetApp';
 import type { AuthActionResult } from '../types/auth';
 
 interface AuthPageProps {
@@ -69,6 +72,7 @@ export function AuthPage({
   const [googleBusy, setGoogleBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [showDownloadModal, setShowDownloadModal] = useState(false);
 
   const switchMode = (next: AuthMode) => {
     setMode(next);
@@ -458,11 +462,51 @@ export function AuthPage({
             )}
           </div>
 
+          <button
+            type="button"
+            onClick={() => setShowDownloadModal(true)}
+            className="flex w-full items-center justify-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50/80 px-4 py-3 text-sm font-bold text-emerald-900 shadow-xs transition-colors hover:bg-emerald-100"
+          >
+            <Download className="h-4 w-4 text-emerald-700" />
+            Get Signify App — Android, iOS &amp; Desktop
+            <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white">
+              Free
+            </span>
+          </button>
+
           <p className="text-center text-xs text-slate-400">
             Powered by Supabase Auth &amp; Postgres • Camera video never leaves your browser
           </p>
         </div>
       </section>
+
+      {showDownloadModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Download Signify App"
+          onClick={() => setShowDownloadModal(false)}
+        >
+          <div
+            className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-2 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setShowDownloadModal(false)}
+                aria-label="Close download dialog"
+                className="inline-flex items-center gap-1 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-white backdrop-blur hover:bg-white/25"
+              >
+                <X className="h-3.5 w-3.5" />
+                Close
+              </button>
+            </div>
+            <GetApp compact={true} />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

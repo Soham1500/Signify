@@ -6,6 +6,7 @@ import { AdminUsers } from './pages/AdminUsers';
 import { AuthPage } from './pages/AuthPage';
 import { Dashboard } from './pages/Dashboard';
 import { FreeRecognize } from './pages/FreeRecognize';
+import { GetApp } from './pages/GetApp';
 import { Learn } from './pages/Learn';
 import { Practice } from './pages/Practice';
 import { Progress } from './pages/Progress';
@@ -165,6 +166,7 @@ export function App() {
             onResetProgress={resetProgress}
           />
         )}
+        {effectiveRoute === 'download' && <GetApp />}
         {effectiveRoute === 'admin' && auth.isAdmin && <AdminUsers />}
         {effectiveRoute === 'about' && <About />}
       </Layout>

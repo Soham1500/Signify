@@ -3,6 +3,7 @@ import {
   BookOpen,
   Camera,
   CheckCircle2,
+  Download,
   FileText,
   Flame,
   Languages,
@@ -106,6 +107,14 @@ export function Dashboard({
               >
                 <Trophy className="h-4 w-4" />
                 Challenge Quiz
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('download')}
+                className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-bold text-slate-950 shadow-sm transition-colors hover:bg-emerald-400"
+              >
+                <Download className="h-4 w-4" />
+                Get App (Android / iOS)
               </button>
             </div>
           </div>

@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   Cloud,
   CloudOff,
+  Download,
   FileText,
   Flame,
   Hand,
@@ -32,6 +33,7 @@ export type NavRoute =
   | 'recognize'
   | 'quiz'
   | 'progress'
+  | 'download'
   | 'admin'
   | 'about';
 
@@ -54,6 +56,7 @@ const BASE_NAV_ITEMS: { id: NavRoute; label: string; icon: typeof Home }[] = [
   { id: 'recognize', label: 'Free Sign', icon: Camera },
   { id: 'quiz', label: 'Challenge', icon: Trophy },
   { id: 'progress', label: 'Progress', icon: BarChart3 },
+  { id: 'download', label: 'Get App', icon: Download },
   { id: 'about', label: 'About', icon: Info },
 ];
 
@@ -78,9 +81,9 @@ export function Layout({
 
   const navItems = isAdmin
     ? [
-        ...BASE_NAV_ITEMS.slice(0, 7),
+        ...BASE_NAV_ITEMS.slice(0, 8),
         { id: 'admin' as NavRoute, label: 'Users', icon: Shield },
-        BASE_NAV_ITEMS[7],
+        BASE_NAV_ITEMS[8],
       ]
     : BASE_NAV_ITEMS;
 
@@ -134,6 +137,11 @@ export function Layout({
                     ? 'Sentences'
                     : label}
               </span>
+                {id === 'download' && (
+                  <span className="ml-auto rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-200">
+                    Free
+                  </span>
+                )}
                 {id === 'sentences' && (
                   <span className="ml-auto rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-200">
                     PDF
@@ -254,6 +262,19 @@ export function Layout({
             <Sparkles className="h-3.5 w-3.5" />
             {progress.xp} XP
           </span>
+          <button
+            type="button"
+            onClick={() => onNavigate('download')}
+            className={`flex h-8 w-8 items-center justify-center rounded-lg ${
+              activeNav === 'download'
+                ? 'bg-emerald-100 text-emerald-800'
+                : 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
+            }`}
+            aria-label="Get Signify App"
+            title="Get Signify App"
+          >
+            <Download className="h-4 w-4" />
+          </button>
           {isAdmin && (
             <button
               type="button"

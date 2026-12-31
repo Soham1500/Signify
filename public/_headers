@@ -6,6 +6,16 @@
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 
+/icons/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/manifest.webmanifest
+  Content-Type: application/manifest+json
+  Cache-Control: public, max-age=3600
+
+/sw.js
+  Cache-Control: no-cache
+
 /mediapipe/*
   Cache-Control: public, max-age=31536000, immutable
 
