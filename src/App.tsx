@@ -212,6 +212,7 @@ export function App() {
         {effectiveRoute === 'sentences' && (
           <Sentences
             userId={auth.user?.id ?? null}
+            isAdmin={auth.isAdmin}
             progress={state}
             onToggleStudied={toggleSentenceStudied}
             onTeachInSigns={openInTranslator}

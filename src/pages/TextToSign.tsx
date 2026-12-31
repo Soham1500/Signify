@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
+  BookmarkPlus,
   Camera,
   CheckCircle2,
   Hand,
@@ -25,6 +26,11 @@ import { WebcamStage } from '../components/WebcamStage';
 import { SENTENCES } from '../data/sentences';
 import type { EvaluationResult, FingerName, UserProgressState, UserSettings } from '../types/sign';
 import { playSuccessChime, speakText } from '../utils/sound';
+import {
+  fetchSearchedSentences,
+  recordSearchedSentence,
+  type DailySearchedSentence,
+} from '../utils/searchedSentences';
 import { SAMPLE_PHRASES, translateTextToSigns } from '../utils/textToSign';
 
 interface TextToSignProps {
@@ -64,6 +70,22 @@ export function TextToSign({
   const [playing, setPlaying] = useState(false);
   const [loop, setLoop] = useState(false);
   const [speedMs, setSpeedMs] = useState<number>(1700);
+  const [saveNote, setSaveNote] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+  const [savingSearch, setSavingSearch] = useState(false);
+  const [todayTop, setTodayTop] = useState<DailySearchedSentence | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetchSearchedSentences().then((res) => {
+      if (!active) return;
+      if (res.todayItems[0]) {
+        setTodayTop(res.todayItems[0]);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Live Sentence Camera Practice mode (keeps webcam live across auto-advancing signs!)
   const [cameraMode, setCameraMode] = useState(false);
@@ -102,6 +124,7 @@ export function TextToSign({
     setStepScores({});
     setJustCompleted(null);
     setSentenceFinished(false);
+    setSaveNote(null);
   }, [input, glossMode, clearAdvanceTimer]);
 
   useEffect(() => () => clearAdvanceTimer(), [clearAdvanceTimer]);
@@ -132,8 +155,39 @@ export function TextToSign({
     setPlaying((p) => !p);
   };
 
+  const handleSaveToSearched = async (silent = false) => {
+    const trimmed = input.trim();
+    if (trimmed.length < 2) {
+      if (!silent) setSaveNote({ kind: 'err', text: 'Type at least 2 characters to save.' });
+      return;
+    }
+    if (!silent) setSavingSearch(true);
+    const res = await recordSearchedSentence(trimmed);
+    if (res.ok) {
+      const updated = await fetchSearchedSentences();
+      if (updated.todayItems[0]) setTodayTop(updated.todayItems[0]);
+    }
+    if (!silent) {
+      setSavingSearch(false);
+      if (res.ok) {
+        setSaveNote({
+          kind: 'ok',
+          text:
+            res.source === 'cloud'
+              ? 'Saved anonymously — Today’s Most Searched updated!'
+              : 'Saved to Today’s Searched list on this device.',
+        });
+      } else {
+        setSaveNote({ kind: 'err', text: res.error ?? 'Could not save sentence or word.' });
+      }
+    }
+  };
+
   const startCameraSentence = () => {
     if (translation.steps.length === 0) return;
+    if (input.trim() && input.trim() !== 'Hello friend, thank you!') {
+      handleSaveToSearched(true);
+    }
     setPlaying(false);
     clearAdvanceTimer();
     setActiveIndex(0);
@@ -278,7 +332,17 @@ export function TextToSign({
           >
             Write text to translate &amp; learn
           </label>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={savingSearch || input.trim().length < 2}
+              onClick={() => handleSaveToSearched(false)}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800 ring-1 ring-emerald-200 hover:bg-emerald-100 disabled:opacity-40"
+              title="Anonymously save this sentence or word under Sentences → Top Searched"
+            >
+              <BookmarkPlus className="h-3.5 w-3.5" />
+              {savingSearch ? 'Saving…' : 'Save'}
+            </button>
             <button
               type="button"
               disabled={!input.trim()}
@@ -308,8 +372,29 @@ export function TextToSign({
           className="mt-2.5 w-full resize-none rounded-2xl border border-slate-200 bg-slate-50/60 px-4 py-3 text-base font-medium text-slate-900 outline-none transition-colors placeholder:text-slate-400 focus:border-teal-500 focus:bg-white focus:ring-2 focus:ring-teal-500/15"
         />
 
+        {saveNote && (
+          <p
+            className={`mt-2 text-xs font-medium ${
+              saveNote.kind === 'ok' ? 'text-emerald-700' : 'text-rose-600'
+            }`}
+          >
+            {saveNote.text}
+          </p>
+        )}
+
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
           <span className="mr-1 text-[11px] font-semibold text-slate-400">Try:</span>
+          {todayTop && (
+            <button
+              type="button"
+              onClick={() => setInput(todayTop.text)}
+              title={`${todayTop.search_count} ${todayTop.search_count === 1 ? 'search' : 'searches'} today`}
+              className="inline-flex items-center gap-1 rounded-full bg-orange-50 px-3 py-1 text-xs font-semibold text-orange-800 ring-1 ring-orange-200 transition-colors hover:bg-orange-100"
+            >
+              <Sparkles className="h-3 w-3 text-orange-500" />
+              Today #1: {todayTop.text}
+            </button>
+          )}
           {SAMPLE_PHRASES.map((s) => (
             <button
               key={s.text}

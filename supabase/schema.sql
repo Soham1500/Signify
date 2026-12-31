@@ -276,7 +276,121 @@ on public.contact_messages for delete
 to authenticated
 using (private.is_current_user_admin());
 
--- 10. After signing up yourself in the app, run this ONCE (replace with YOUR email)
+-- 10. Community searched sentences & words (anonymous aggregate + daily "Today's Most Searched")
+create table if not exists public.searched_sentences (
+  id uuid primary key default gen_random_uuid(),
+  normalized_text text not null unique check (char_length(normalized_text) between 2 and 220),
+  text text not null check (char_length(trim(text)) between 2 and 220),
+  search_count integer not null default 1 check (search_count >= 1),
+  created_at timestamptz not null default now(),
+  last_searched_at timestamptz not null default now()
+);
+
+-- Relax checks to allow short 2-letter words (e.g. "Hi", "No", "OK") on existing v1 tables
+alter table public.searched_sentences
+  drop constraint if exists searched_sentences_normalized_text_check,
+  drop constraint if exists searched_sentences_text_check;
+alter table public.searched_sentences
+  add constraint searched_sentences_normalized_text_check check (char_length(normalized_text) between 2 and 220),
+  add constraint searched_sentences_text_check check (char_length(trim(text)) between 2 and 220);
+
+create index if not exists idx_searched_sentences_count
+  on public.searched_sentences (search_count desc, last_searched_at desc);
+
+create index if not exists idx_searched_sentences_recent
+  on public.searched_sentences (last_searched_at desc);
+
+create table if not exists public.daily_searched_sentences (
+  search_date date not null default current_date,
+  normalized_text text not null check (char_length(normalized_text) between 2 and 220),
+  text text not null check (char_length(trim(text)) between 2 and 220),
+  search_count integer not null default 1 check (search_count >= 1),
+  last_searched_at timestamptz not null default now(),
+  primary key (search_date, normalized_text)
+);
+
+create index if not exists idx_daily_searched_date_count
+  on public.daily_searched_sentences (search_date desc, search_count desc, last_searched_at desc);
+
+revoke all on table public.searched_sentences from public, anon, authenticated;
+grant select, delete on table public.searched_sentences to authenticated;
+
+revoke all on table public.daily_searched_sentences from public, anon, authenticated;
+grant select, delete on table public.daily_searched_sentences to authenticated;
+
+alter table public.searched_sentences enable row level security;
+alter table public.daily_searched_sentences enable row level security;
+
+drop policy if exists "Authenticated users can read searched sentences" on public.searched_sentences;
+create policy "Authenticated users can read searched sentences"
+on public.searched_sentences for select
+to authenticated
+using (true);
+
+drop policy if exists "Admins can delete searched sentences" on public.searched_sentences;
+create policy "Admins can delete searched sentences"
+on public.searched_sentences for delete
+to authenticated
+using (private.is_current_user_admin());
+
+drop policy if exists "Authenticated users can read daily searched sentences" on public.daily_searched_sentences;
+create policy "Authenticated users can read daily searched sentences"
+on public.daily_searched_sentences for select
+to authenticated
+using (true);
+
+drop policy if exists "Admins can delete daily searched sentences" on public.daily_searched_sentences;
+create policy "Admins can delete daily searched sentences"
+on public.daily_searched_sentences for delete
+to authenticated
+using (private.is_current_user_admin());
+
+create or replace function public.record_searched_sentence(p_text text)
+returns public.searched_sentences
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_clean text;
+  v_norm text;
+  v_row public.searched_sentences;
+begin
+  v_clean := regexp_replace(trim(coalesce(p_text, '')), '\s+', ' ', 'g');
+  if char_length(v_clean) < 2 or char_length(v_clean) > 220 then
+    raise exception 'Sentence or word must be between 2 and 220 characters';
+  end if;
+
+  -- Block accidental emails, URLs, or phone-number-like digit runs from being shared publicly
+  if v_clean ~* '[^@\s]+@[^@\s]+\.[^@\s]+'
+     or v_clean ~* '(https?://|www\.)'
+     or v_clean ~ '\d{7,}' then
+    raise exception 'Please avoid emails, links, or phone numbers in searched sentences';
+  end if;
+
+  v_norm := lower(v_clean);
+
+  insert into public.searched_sentences (normalized_text, text, search_count, last_searched_at)
+  values (v_norm, v_clean, 1, now())
+  on conflict (normalized_text) do update
+    set search_count = public.searched_sentences.search_count + 1,
+        last_searched_at = now()
+  returning * into v_row;
+
+  insert into public.daily_searched_sentences (search_date, normalized_text, text, search_count, last_searched_at)
+  values (current_date, v_norm, v_clean, 1, now())
+  on conflict (search_date, normalized_text) do update
+    set search_count = public.daily_searched_sentences.search_count + 1,
+        last_searched_at = now();
+
+  return v_row;
+end;
+$$;
+
+revoke all on function public.record_searched_sentence(text) from public, anon;
+grant execute on function public.record_searched_sentence(text) to authenticated;
+
+-- 11. After signing up yourself in the app, run this ONCE (replace with YOUR email)
 --     to unlock the owner-only "Users" Admin tab & Contact Inbox inside Signify:
 --
 --     update public.profiles set is_admin = true where email = 'you@example.com';

@@ -14,8 +14,10 @@ import {
   Square,
   Trash2,
   Upload,
+  Users,
   Volume2,
 } from 'lucide-react';
+import { SearchedSentencesPanel } from '../components/SearchedSentencesPanel';
 import {
   SENTENCE_CATEGORIES,
   SENTENCE_CATEGORY_MAP,
@@ -35,6 +37,7 @@ import { translateTextToSigns } from '../utils/textToSign';
 
 interface SentencesProps {
   userId?: string | null;
+  isAdmin?: boolean;
   progress: UserProgressState;
   onToggleStudied: (sentenceId: string) => void;
   onTeachInSigns: (text: string) => void;
@@ -44,11 +47,13 @@ const PAGE_SIZE = 24;
 
 export function Sentences({
   userId,
+  isAdmin = false,
   progress,
   onToggleStudied,
   onTeachInSigns,
 }: SentencesProps) {
-  const [tab, setTab] = useState<'library' | 'uploads'>('library');
+  const [tab, setTab] = useState<'library' | 'uploads' | 'searched'>('library');
+  const [searchedCount, setSearchedCount] = useState<number | null>(null);
   const [category, setCategory] = useState<SentenceCategoryId | 'all'>('all');
   const [difficulty, setDifficulty] = useState<'all' | 'beginner' | 'intermediate' | 'advanced'>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'todo' | 'studied'>('all');
@@ -297,19 +302,19 @@ export function Sentences({
       </section>
 
       {/* Main Mode Switcher */}
-      <div className="grid grid-cols-2 gap-1 rounded-2xl bg-slate-200/70 p-1 sm:inline-grid sm:w-auto">
+      <div className="flex flex-wrap gap-1 rounded-2xl bg-slate-200/70 p-1 sm:inline-flex sm:w-auto">
         <button
           type="button"
           onClick={() => {
             stopAllSpeech();
             setTab('library');
           }}
-          className={`inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold transition-all ${
+          className={`inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition-all sm:flex-none ${
             tab === 'library' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
           }`}
         >
           <BookOpen className="h-4 w-4" />
-          500 Sentences
+          500 Library
         </button>
         <button
           type="button"
@@ -317,12 +322,25 @@ export function Sentences({
             stopAllSpeech();
             setTab('uploads');
           }}
-          className={`inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold transition-all ${
+          className={`inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition-all sm:flex-none ${
             tab === 'uploads' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
           }`}
         >
           <Upload className="h-4 w-4" />
-          PDF &amp; Text Study ({packs.length})
+          PDF &amp; Text ({packs.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            stopAllSpeech();
+            setTab('searched');
+          }}
+          className={`inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition-all sm:flex-none ${
+            tab === 'searched' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+          }`}
+        >
+          <Users className="h-4 w-4" />
+          Top Searched{searchedCount !== null ? ` (${searchedCount})` : ''}
         </button>
       </div>
 
@@ -437,7 +455,17 @@ export function Sentences({
           {/* Sentence Cards */}
           {pageItems.length === 0 ? (
             <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-12 text-center text-sm text-slate-500">
-              No sentences match your filters.
+              <p>No sentences match your filters.</p>
+              {search.trim().length >= 3 && (
+                <button
+                  type="button"
+                  onClick={() => onTeachInSigns(search.trim())}
+                  className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-4 py-2 text-xs font-bold text-white hover:bg-teal-800"
+                >
+                  <Languages className="h-3.5 w-3.5" />
+                  Translate &ldquo;{search.trim()}&rdquo; in Text to Sign
+                </button>
+              )}
             </div>
           ) : (
             <div className="grid gap-3 md:grid-cols-2">
@@ -781,6 +809,19 @@ export function Sentences({
             )}
           </div>
         </div>
+      )}
+
+      {/* ===================== TAB 3: SEARCHED BY PEOPLE ===================== */}
+      {tab === 'searched' && (
+        <SearchedSentencesPanel
+          isAdmin={isAdmin}
+          studiedSet={studiedSet}
+          speakingId={speakingId}
+          onSpeakSingle={speakSingle}
+          onToggleStudied={onToggleStudied}
+          onTeachInSigns={onTeachInSigns}
+          onCountChange={setSearchedCount}
+        />
       )}
     </div>
   );
