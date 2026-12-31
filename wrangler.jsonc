@@ -1,0 +1,15 @@
+{
+  // Static-assets-only Worker config so `npx wrangler deploy` skips auto-setup & double-building.
+  "name": "signify",
+  "compatibility_date": "2026-12-31",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  },
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  }
+}
