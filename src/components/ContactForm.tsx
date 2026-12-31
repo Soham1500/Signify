@@ -20,8 +20,9 @@ const TOPICS: ContactTopic[] = [
 ];
 
 export const CONTACT_EMAIL =
-  (import.meta.env.VITE_CONTACT_EMAIL as string | undefined)?.trim() || 'ksoh7822@gmail.com';
-const FORMSUBMIT_ENDPOINT = `https://formsubmit.co/ajax/${encodeURIComponent(CONTACT_EMAIL)}`;
+  (import.meta.env.VITE_CONTACT_EMAIL as string | undefined)?.trim() || 'Signified126@gmail.com';
+const WEB3FORMS_KEY = (import.meta.env.VITE_WEB3FORMS_KEY as string | undefined)?.trim() || '';
+const WEB3FORMS_ENDPOINT = 'https://api.web3forms.com/submit';
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 interface ContactFormProps {
@@ -125,36 +126,35 @@ export function ContactForm({
             .then(({ error: dbErr }) => ({ ok: !dbErr, error: dbErr }))
         : Promise.resolve({ ok: false, error: { code: 'NO_DB', message: 'Supabase not configured.' } });
 
-    const emailPromise = fetch(FORMSUBMIT_ENDPOINT, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-      },
-      body: JSON.stringify({
-        name: cleanName.slice(0, 120),
-        email: cleanEmail.slice(0, 254),
-        _replyto: cleanEmail.slice(0, 254),
-        _subject: `[Signify - ${topic}] ${cleanSubject.slice(0, 150)}`,
-        _template: 'table',
-        topic,
-        subject: cleanSubject.slice(0, 150),
-        message: cleanMessage.slice(0, 2000),
-        source,
-      }),
-    })
-      .then(async (res) => {
-        const data = (await res.json().catch(() => null)) as {
-          success?: boolean | string;
-          message?: string;
-        } | null;
-        const ok = res.ok && (data?.success === true || data?.success === 'true');
-        const msg = String(data?.message ?? '').toLowerCase();
-        if (ok) return { status: 'sent' as const };
-        if (msg.includes('activat')) return { status: 'activation' as const };
-        return { status: 'failed' as const };
-      })
-      .catch(() => ({ status: 'failed' as const }));
+    const emailPromise = WEB3FORMS_KEY
+      ? fetch(WEB3FORMS_ENDPOINT, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+          },
+          body: JSON.stringify({
+            access_key: WEB3FORMS_KEY,
+            from_name: 'Signify Contact Form',
+            name: cleanName.slice(0, 120),
+            email: cleanEmail.slice(0, 254),
+            replyto: cleanEmail.slice(0, 254),
+            subject: `[Signify - ${topic}] ${cleanSubject.slice(0, 150)}`,
+            topic,
+            source,
+            message: cleanMessage.slice(0, 2000),
+          }),
+        })
+          .then(async (res) => {
+            const data = (await res.json().catch(() => null)) as {
+              success?: boolean;
+              message?: string;
+            } | null;
+            if (res.ok && data?.success) return { status: 'sent' as const };
+            return { status: 'failed' as const, message: data?.message };
+          })
+          .catch(() => ({ status: 'failed' as const }))
+      : Promise.resolve({ status: 'unconfigured' as const });
 
     const [dbResult, emailResult] = await Promise.all([dbPromise, emailPromise]);
     setSubmitting(false);
@@ -177,9 +177,9 @@ export function ContactForm({
 
     if (dbResult.ok) {
       setSentDetail(
-        emailResult.status === 'activation'
-          ? `Your message was saved to the Signify Admin Inbox! (If this is the first email test, check ${CONTACT_EMAIL} to click the one-time activation link.)`
-          : `Your message was saved to the Signify Admin Inbox. You can also reach us directly at ${CONTACT_EMAIL}.`,
+        emailResult.status === 'unconfigured'
+          ? `Your message was saved to the Signify Admin Inbox (Users → Contact Inbox). To also receive email alerts at ${CONTACT_EMAIL}, add VITE_WEB3FORMS_KEY in Cloudflare Build variables.`
+          : `Your message was saved to the Signify Admin Inbox, though automatic email delivery failed right now. You can also email ${CONTACT_EMAIL} directly.`,
       );
       setSent(true);
       return;
@@ -187,9 +187,7 @@ export function ContactForm({
 
     setNeedsFallback(true);
     setError(
-      emailResult.status === 'activation'
-        ? `Email forwarding to ${CONTACT_EMAIL} needs one-time activation — check your inbox (and spam) for the activation link, or use Open in Email App below.`
-        : `Could not send automatically right now. Copy your message or email ${CONTACT_EMAIL} directly below.`,
+      `Could not send automatically right now. Copy your message or email ${CONTACT_EMAIL} directly below.`,
     );
   };
 
