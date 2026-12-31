@@ -67,3 +67,113 @@
   transform-origin: center;
   animation: pulse-ring 1.6s ease-in-out infinite;
 }
+
+/* Live ASL action animations for ghost guide & Reference Demo */
+@keyframes action-nod-yes {
+  0%, 100% { transform: translateY(-6px) rotate(-4deg); }
+  50% { transform: translateY(10px) rotate(6deg); }
+}
+
+@keyframes action-wave-hello {
+  0%, 100% { transform: translate(-8px, 2px) rotate(-5deg); }
+  50% { transform: translate(14px, -4px) rotate(8deg); }
+}
+
+@keyframes action-trace-j {
+  0% { transform: translate(0px, -8px); }
+  45% { transform: translate(-4px, 12px); }
+  75% { transform: translate(-18px, 12px); }
+  100% { transform: translate(-20px, -2px); }
+}
+
+@keyframes action-trace-z {
+  0% { transform: translate(-14px, -8px); }
+  32% { transform: translate(14px, -8px); }
+  66% { transform: translate(-14px, 10px); }
+  100% { transform: translate(14px, 10px); }
+}
+
+@keyframes action-pinch-no {
+  0%, 100% { transform: scale(1) rotate(0deg); }
+  45% { transform: scale(0.95) rotate(-5deg) translateY(3px); }
+  60% { transform: scale(1) rotate(0deg); }
+  80% { transform: scale(0.95) rotate(-5deg) translateY(3px); }
+}
+
+@keyframes action-circle-chest {
+  0% { transform: translate(0px, -9px); }
+  25% { transform: translate(10px, 0px); }
+  50% { transform: translate(0px, 9px); }
+  75% { transform: translate(-10px, 0px); }
+  100% { transform: translate(0px, -9px); }
+}
+
+@keyframes action-move-up {
+  0%, 15% { transform: translateY(10px); }
+  75%, 100% { transform: translateY(-12px); }
+}
+
+@keyframes action-move-down {
+  0%, 15% { transform: translateY(-12px); }
+  75%, 100% { transform: translateY(12px); }
+}
+
+@keyframes action-move-out {
+  0%, 15% { transform: translate(-8px, -2px) scale(0.96); }
+  75%, 100% { transform: translate(12px, 6px) scale(1.04); }
+}
+
+@keyframes action-shake-side {
+  0%, 100% { transform: translateX(-11px) rotate(-4deg); }
+  50% { transform: translateX(11px) rotate(4deg); }
+}
+
+@keyframes action-tap-twice {
+  0%, 100% { transform: translateY(-4px); }
+  20% { transform: translateY(6px); }
+  40% { transform: translateY(-4px); }
+  60% { transform: translateY(6px); }
+  80% { transform: translateY(-4px); }
+}
+
+@keyframes action-wave-fingers {
+  0%, 100% { transform: rotate(-6deg); }
+  50% { transform: rotate(6deg); }
+}
+
+.action-anim-root {
+  transform-box: fill-box;
+  transform-origin: center 78%;
+}
+
+.animate-action-nod-yes { animation: action-nod-yes 1.3s ease-in-out infinite; }
+.animate-action-wave-hello { animation: action-wave-hello 1.6s ease-in-out infinite; }
+.animate-action-trace-j { animation: action-trace-j 2.0s ease-in-out infinite; }
+.animate-action-trace-z { animation: action-trace-z 2.2s ease-in-out infinite; }
+.animate-action-pinch-no { animation: action-pinch-no 1.4s ease-in-out infinite; }
+.animate-action-circle-chest { animation: action-circle-chest 1.8s linear infinite; }
+.animate-action-move-up { animation: action-move-up 1.5s ease-in-out infinite; }
+.animate-action-move-down { animation: action-move-down 1.5s ease-in-out infinite; }
+.animate-action-move-out { animation: action-move-out 1.6s ease-in-out infinite; }
+.animate-action-shake-side { animation: action-shake-side 1.1s ease-in-out infinite; }
+.animate-action-tap-twice { animation: action-tap-twice 1.5s ease-in-out infinite; }
+.animate-action-wave-fingers { animation: action-wave-fingers 1.2s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-action-nod-yes,
+  .animate-action-wave-hello,
+  .animate-action-trace-j,
+  .animate-action-trace-z,
+  .animate-action-pinch-no,
+  .animate-action-circle-chest,
+  .animate-action-move-up,
+  .animate-action-move-down,
+  .animate-action-move-out,
+  .animate-action-shake-side,
+  .animate-action-tap-twice,
+  .animate-action-wave-fingers,
+  .animate-motion-dash,
+  .animate-pulse-ring {
+    animation: none;
+  }
+}

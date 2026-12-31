@@ -8,6 +8,8 @@ interface SignIllustrationProps {
   variant?: 'card' | 'ghost';
   /** Horizontally mirror the pose so it matches a mirrored right hand in webcam Ghost mode. */
   mirror?: boolean;
+  /** Play the live hand-action animation for dynamic signs (defaults to true in ghost mode). */
+  animateMotion?: boolean;
   /** Optional custom status tint per finger when illustrating live delta. */
   highlightFingers?: Partial<Record<FingerName, 'ok' | 'warn' | 'fix'>>;
   className?: string;
@@ -68,6 +70,7 @@ export function SignIllustration({
   size = 'md',
   variant = 'card',
   mirror = false,
+  animateMotion,
   highlightFingers,
   className = '',
 }: SignIllustrationProps) {
@@ -75,6 +78,11 @@ export function SignIllustration({
   const pose = SIGN_POSES[signId] ?? SIGN_POSES.A;
   const lm = pose.landmarks;
   const isGhost = variant === 'ghost';
+  const shouldAnimate = Boolean((animateMotion ?? isGhost) && pose.motionPath);
+  const actionClass =
+    shouldAnimate && pose.motionPath
+      ? `action-anim-root animate-action-${pose.motionPath.kind}`
+      : '';
 
   const baseFill = isGhost ? 'rgba(20, 184, 166, 0.22)' : `url(#skinGrad-${uid})`;
   const palmFill = isGhost ? 'rgba(20, 184, 166, 0.16)' : `url(#palmGrad-${uid})`;
@@ -248,13 +256,14 @@ export function SignIllustration({
         </linearGradient>
         <marker
           id={`arrow-${uid}`}
-          markerWidth="8"
-          markerHeight="8"
-          refX="6"
-          refY="4"
+          markerUnits="userSpaceOnUse"
+          markerWidth="12"
+          markerHeight="12"
+          refX="9"
+          refY="6"
           orient="auto"
         >
-          <path d="M0,0 L8,4 L0,8 Z" fill={isGhost ? '#FDE68A' : '#EA580C'} />
+          <path d="M1.5,1.5 L10,6 L1.5,10.5 L3.8,6 Z" fill={isGhost ? '#FDE68A' : '#EA580C'} />
         </marker>
       </defs>
 
@@ -270,7 +279,8 @@ export function SignIllustration({
           />
         )}
 
-        {/* Forearm wrist cuff */}
+        {/* Forearm wrist cuff + palm + fingers (animated as a single hand unit when performing an action) */}
+        <g className={actionClass}>
         {pose.view === 'side' ? (
           <rect
             x={wrist[0] - 28}
@@ -358,19 +368,36 @@ export function SignIllustration({
             className="animate-pulse-ring"
           />
         )}
+        </g>
 
-        {/* Motion trajectory arrow for dynamic signs (J, Z, HELLO, YES, NO) */}
+        {/* Motion trajectory arrow + traveling dot for dynamic signs */}
         {pose.motionPath && (
-          <path
-            d={pose.motionPath.d}
-            fill="none"
-            stroke={isGhost ? '#FDE68A' : '#EA580C'}
-            strokeWidth={isGhost ? 4.2 : 4}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="animate-motion-dash"
-            markerEnd={`url(#arrow-${uid})`}
-          />
+          <g>
+            <path
+              d={pose.motionPath.d}
+              fill="none"
+              stroke={isGhost ? 'rgba(253, 230, 138, 0.92)' : '#EA580C'}
+              strokeWidth={isGhost ? 3.2 : 3}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="animate-motion-dash"
+              markerEnd={`url(#arrow-${uid})`}
+            />
+            {shouldAnimate && (
+              <circle
+                r={isGhost ? 5.2 : 4.2}
+                fill={isGhost ? '#FEF08A' : '#F97316'}
+                stroke={isGhost ? '#0F172A' : '#FFFFFF'}
+                strokeWidth={1.6}
+              >
+                <animateMotion
+                  dur="1.6s"
+                  repeatCount="indefinite"
+                  path={pose.motionPath.d}
+                />
+              </circle>
+            )}
+          </g>
         )}
       </g>
     </svg>

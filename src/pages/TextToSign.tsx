@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -14,18 +14,26 @@ import {
   RotateCcw,
   Smile,
   Sparkles,
+  Trophy,
   Volume2,
+  X,
   Zap,
 } from 'lucide-react';
+import { FingerCoach } from '../components/FingerCoach';
 import { SignIllustration } from '../components/SignIllustration';
-import type { UserProgressState } from '../types/sign';
-import { speakText } from '../utils/sound';
+import { WebcamStage } from '../components/WebcamStage';
+import { SENTENCES } from '../data/sentences';
+import type { EvaluationResult, FingerName, UserProgressState, UserSettings } from '../types/sign';
+import { playSuccessChime, speakText } from '../utils/sound';
 import { SAMPLE_PHRASES, translateTextToSigns } from '../utils/textToSign';
 
 interface TextToSignProps {
   progress: UserProgressState;
   initialText?: string;
   onPracticeSign: (signId: string) => void;
+  onRecordPractice: (signId: string, score: number, masteredNow: boolean, xp: number) => void;
+  onUpdateSettings: (patch: Partial<UserSettings>) => void;
+  onMarkSentenceStudied?: (sentenceId: string) => void;
 }
 
 const SPEEDS = [
@@ -42,13 +50,29 @@ const LOCATION_LABELS: Record<string, string> = {
   mouth: 'Lips / mouth',
 };
 
-export function TextToSign({ progress, initialText, onPracticeSign }: TextToSignProps) {
+export function TextToSign({
+  progress,
+  initialText,
+  onPracticeSign,
+  onRecordPractice,
+  onUpdateSettings,
+  onMarkSentenceStudied,
+}: TextToSignProps) {
   const [input, setInput] = useState(initialText || 'Hello friend, thank you!');
   const [glossMode, setGlossMode] = useState(true);
   const [activeIndex, setActiveIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [loop, setLoop] = useState(false);
   const [speedMs, setSpeedMs] = useState<number>(1700);
+
+  // Live Sentence Camera Practice mode (keeps webcam live across auto-advancing signs!)
+  const [cameraMode, setCameraMode] = useState(false);
+  const [autoAdvance, setAutoAdvance] = useState(true);
+  const [evaluation, setEvaluation] = useState<EvaluationResult | null>(null);
+  const [stepScores, setStepScores] = useState<Record<number, number>>({});
+  const [justCompleted, setJustCompleted] = useState<{ label: string; score: number; nextLabel?: string } | null>(null);
+  const [sentenceFinished, setSentenceFinished] = useState(false);
+  const advanceTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (initialText && initialText.trim()) {
@@ -61,15 +85,29 @@ export function TextToSign({ progress, initialText, onPracticeSign }: TextToSign
     [input, glossMode],
   );
 
-  // Clamp/reset when input text changes
+  // Cancel pending auto-advance when unmounting or switching sentence
+  const clearAdvanceTimer = useCallback(() => {
+    if (advanceTimerRef.current !== null) {
+      window.clearTimeout(advanceTimerRef.current);
+      advanceTimerRef.current = null;
+    }
+  }, []);
+
   useEffect(() => {
+    clearAdvanceTimer();
     setActiveIndex(0);
     setPlaying(false);
-  }, [input, glossMode]);
+    setEvaluation(null);
+    setStepScores({});
+    setJustCompleted(null);
+    setSentenceFinished(false);
+  }, [input, glossMode, clearAdvanceTimer]);
 
-  // Auto-advance sequence player
+  useEffect(() => () => clearAdvanceTimer(), [clearAdvanceTimer]);
+
+  // Auto-advance slideshow player (only when NOT in live camera mode)
   useEffect(() => {
-    if (!playing || translation.steps.length === 0) return;
+    if (cameraMode || !playing || translation.steps.length === 0) return;
 
     const timer = window.setInterval(() => {
       setActiveIndex((prev) => {
@@ -81,7 +119,7 @@ export function TextToSign({ progress, initialText, onPracticeSign }: TextToSign
     }, speedMs);
 
     return () => window.clearInterval(timer);
-  }, [loop, playing, speedMs, translation.steps.length]);
+  }, [cameraMode, loop, playing, speedMs, translation.steps.length]);
 
   const activeStep = translation.steps[activeIndex] ?? null;
 
@@ -92,6 +130,103 @@ export function TextToSign({ progress, initialText, onPracticeSign }: TextToSign
     }
     setPlaying((p) => !p);
   };
+
+  const startCameraSentence = () => {
+    if (translation.steps.length === 0) return;
+    setPlaying(false);
+    clearAdvanceTimer();
+    setActiveIndex(0);
+    setStepScores({});
+    setJustCompleted(null);
+    setSentenceFinished(false);
+    setEvaluation(null);
+    setCameraMode(true);
+  };
+
+  const restartCameraSentence = () => {
+    clearAdvanceTimer();
+    setActiveIndex(0);
+    setStepScores({});
+    setJustCompleted(null);
+    setSentenceFinished(false);
+    setEvaluation(null);
+  };
+
+  const handleCameraHoldComplete = useCallback(
+    (score: number) => {
+      const current = translation.steps[activeIndex];
+      if (!current) return;
+
+      playSuccessChime(progress.settings.soundEnabled);
+      onRecordPractice(current.signId, score, true, current.sign.xpReward);
+
+      setStepScores((prev) => ({ ...prev, [activeIndex]: score }));
+      setEvaluation(null);
+
+      const isLast = activeIndex + 1 >= translation.steps.length;
+      const nextStep = !isLast ? translation.steps[activeIndex + 1] : undefined;
+
+      setJustCompleted({
+        label: current.kind === 'fingerspell' ? `Letter ${current.displayToken}` : current.sign.label,
+        score,
+        nextLabel: nextStep
+          ? nextStep.kind === 'fingerspell'
+            ? `Letter ${nextStep.displayToken}`
+            : nextStep.sign.label
+          : undefined,
+      });
+
+      if (isLast) {
+        setSentenceFinished(true);
+        // Mark matching sentence from the 500-sentence library as studied automatically
+        const normalized = input.trim().toLowerCase();
+        const libraryMatch = SENTENCES.find((s) => s.text.toLowerCase() === normalized);
+        if (libraryMatch && onMarkSentenceStudied && !(progress.studiedSentences ?? []).includes(libraryMatch.id)) {
+          onMarkSentenceStudied(libraryMatch.id);
+        }
+        return;
+      }
+
+      if (autoAdvance) {
+        clearAdvanceTimer();
+        advanceTimerRef.current = window.setTimeout(() => {
+          setActiveIndex((i) => Math.min(translation.steps.length - 1, i + 1));
+          setJustCompleted(null);
+          setEvaluation(null);
+        }, 950);
+      }
+    },
+    [
+      activeIndex,
+      autoAdvance,
+      clearAdvanceTimer,
+      input,
+      onMarkSentenceStudied,
+      onRecordPractice,
+      progress.settings.soundEnabled,
+      progress.studiedSentences,
+      translation.steps,
+    ],
+  );
+
+  const jumpToStep = (idx: number) => {
+    clearAdvanceTimer();
+    setPlaying(false);
+    setJustCompleted(null);
+    setEvaluation(null);
+    setSentenceFinished(false);
+    setActiveIndex(idx);
+  };
+
+  const completedCount = Object.keys(stepScores).length;
+  const avgScore =
+    completedCount > 0
+      ? Math.round(Object.values(stepScores).reduce((a, b) => a + b, 0) / completedCount)
+      : 0;
+
+  const fingerHighlights: Partial<Record<FingerName, 'ok' | 'warn' | 'fix'>> | undefined = evaluation
+    ? Object.fromEntries(evaluation.fingerFeedback.map((f) => [f.finger, f.status]))
+    : undefined;
 
   return (
     <div className="space-y-6 animate-pop-in">
@@ -106,18 +241,30 @@ export function TextToSign({ progress, initialText, onPracticeSign }: TextToSign
             Text to Sign Language
           </h1>
           <p className="mt-1 max-w-2xl text-sm text-slate-500">
-            Type any word, name, or sentence — Signify builds the step-by-step ASL sign sequence with meanings, location cues, facial grammar, and fingerspelling.
+            Type any word, name, or sentence — watch animated sign actions in order, or launch <strong>Practice Sentence on Camera</strong> to auto-advance through every sign as you complete it.
           </p>
         </div>
-        <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-sm">
-          <input
-            type="checkbox"
-            checked={glossMode}
-            onChange={(e) => setGlossMode(e.target.checked)}
-            className="h-4 w-4 rounded accent-teal-600"
-          />
-          ASL Gloss Mode
-        </label>
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-sm">
+            <input
+              type="checkbox"
+              checked={glossMode}
+              onChange={(e) => setGlossMode(e.target.checked)}
+              className="h-4 w-4 rounded accent-teal-600"
+            />
+            ASL Gloss Mode
+          </label>
+          {translation.steps.length > 0 && !cameraMode && (
+            <button
+              type="button"
+              onClick={startCameraSentence}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-teal-800"
+            >
+              <Camera className="h-4 w-4" />
+              Practice Sentence on Camera
+            </button>
+          )}
+        </div>
       </header>
 
       {/* Input Card */}
@@ -159,7 +306,6 @@ export function TextToSign({ progress, initialText, onPracticeSign }: TextToSign
           className="mt-2.5 w-full resize-none rounded-2xl border border-slate-200 bg-slate-50/60 px-4 py-3 text-base font-medium text-slate-900 outline-none transition-colors placeholder:text-slate-400 focus:border-teal-500 focus:bg-white focus:ring-2 focus:ring-teal-500/15"
         />
 
-        {/* Quick Examples */}
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
           <span className="mr-1 text-[11px] font-semibold text-slate-400">Try:</span>
           {SAMPLE_PHRASES.map((s) => (
@@ -178,7 +324,6 @@ export function TextToSign({ progress, initialText, onPracticeSign }: TextToSign
           ))}
         </div>
 
-        {/* Gloss Sequence Strip + Grammar Notes */}
         {translation.steps.length > 0 && (
           <div className="mt-4 space-y-2 border-t border-slate-100 pt-4">
             <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -214,7 +359,6 @@ export function TextToSign({ progress, initialText, onPracticeSign }: TextToSign
         )}
       </section>
 
-      {/* Main Sequence Player */}
       {!activeStep ? (
         <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-12 text-center">
           <Hand className="mx-auto h-10 w-10 text-teal-300" />
@@ -222,13 +366,252 @@ export function TextToSign({ progress, initialText, onPracticeSign }: TextToSign
             Type a sentence above to see its ASL sign sequence
           </p>
           <p className="mt-1 text-xs text-slate-400">
-            Known words show full ASL signs with meanings; names and other words are automatically fingerspelled A–Z.
+            Known words show animated ASL actions with meanings; names and other words are fingerspelled A–Z.
           </p>
         </div>
+      ) : cameraMode ? (
+        /* ===================== LIVE SENTENCE CAMERA PRACTICE MODE ===================== */
+        <div className="space-y-4">
+          {/* Camera Mode Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-teal-200 bg-teal-50/70 px-4 py-3">
+            <div className="flex items-center gap-2.5">
+              <Camera className="h-5 w-5 text-teal-700" />
+              <div>
+                <div className="text-sm font-bold text-teal-950">
+                  Live Sentence Practice — Step {activeIndex + 1} of {translation.steps.length}:{' '}
+                  <span className="text-teal-700">
+                    {activeStep.kind === 'fingerspell'
+                      ? `Letter ${activeStep.displayToken}`
+                      : activeStep.sign.label}
+                  </span>
+                </div>
+                <div className="text-[11px] text-teal-800/80">
+                  {completedCount} of {translation.steps.length} actions completed
+                  {completedCount > 0 ? ` • Avg ${avgScore}%` : ''}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-teal-200 bg-white px-3 py-1.5 text-xs font-semibold text-teal-900">
+                <input
+                  type="checkbox"
+                  checked={autoAdvance}
+                  onChange={(e) => setAutoAdvance(e.target.checked)}
+                  className="h-3.5 w-3.5 rounded accent-teal-600"
+                />
+                Auto-next
+              </label>
+              <button
+                type="button"
+                onClick={restartCameraSentence}
+                className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                Restart
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  clearAdvanceTimer();
+                  setCameraMode(false);
+                }}
+                className="inline-flex items-center gap-1 rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
+              >
+                <X className="h-3.5 w-3.5" />
+                Exit Camera
+              </button>
+            </div>
+          </div>
+
+          {/* Step completion / Sentence completion toast */}
+          {sentenceFinished ? (
+            <div className="flex flex-col items-start justify-between gap-4 rounded-3xl border border-emerald-200 bg-gradient-to-r from-emerald-50 to-teal-50 p-5 shadow-sm sm:flex-row sm:items-center animate-pop-in">
+              <div className="flex items-center gap-3.5">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-500 text-white">
+                  <Trophy className="h-6 w-6" />
+                </div>
+                <div>
+                  <h2 className="font-display text-lg font-bold text-emerald-950">
+                    Sentence completed! All {translation.steps.length} signs done
+                  </h2>
+                  <p className="text-xs text-emerald-800">
+                    Average similarity score: <span className="font-bold">{avgScore}%</span> • Progress saved to your account.
+                  </p>
+                </div>
+              </div>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={restartCameraSentence}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  Practice Again
+                </button>
+              </div>
+            </div>
+          ) : (
+            justCompleted && (
+              <div className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-3 text-sm font-bold text-emerald-900 animate-pop-in">
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 className="h-5 w-5 text-emerald-600" />
+                  <span>
+                    Nice! Completed {justCompleted.label} ({justCompleted.score}%)
+                    {justCompleted.nextLabel
+                      ? autoAdvance
+                        ? ` — moving to ${justCompleted.nextLabel}…`
+                        : ` — ready for ${justCompleted.nextLabel}!`
+                      : ''}
+                  </span>
+                </div>
+                {!autoAdvance && justCompleted.nextLabel && (
+                  <button
+                    type="button"
+                    onClick={() => jumpToStep(activeIndex + 1)}
+                    className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700"
+                  >
+                    Next: {justCompleted.nextLabel}
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+            )
+          )}
+
+          {/* Split Webcam + Live Reference Action Panel */}
+          <div className="grid gap-5 lg:grid-cols-[1.35fr_1fr] lg:items-start">
+            <WebcamStage
+              mode="practice"
+              targetSign={activeStep.sign}
+              stepKey={activeStep.key}
+              mirror={progress.settings.mirrorCamera}
+              showGhost={progress.settings.showGhost}
+              showSkeleton={progress.settings.showSkeleton}
+              onToggleMirror={() =>
+                onUpdateSettings({ mirrorCamera: !progress.settings.mirrorCamera })
+              }
+              onToggleGhost={() =>
+                onUpdateSettings({ showGhost: !progress.settings.showGhost })
+              }
+              onToggleSkeleton={() =>
+                onUpdateSettings({ showSkeleton: !progress.settings.showSkeleton })
+              }
+              onEvaluation={(ev) => setEvaluation(ev)}
+              onHoldComplete={handleCameraHoldComplete}
+              autoStart={true}
+              holdDurationMs={750}
+            />
+
+            <div className="space-y-4">
+              <div className="rounded-3xl border border-slate-200/80 bg-white p-4 shadow-sm">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold uppercase tracking-wider text-teal-700">
+                    Current Action
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={activeIndex === 0}
+                      onClick={() => jumpToStep(activeIndex - 1)}
+                      className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-40"
+                    >
+                      Prev
+                    </button>
+                    <button
+                      type="button"
+                      disabled={activeIndex >= translation.steps.length - 1}
+                      onClick={() => jumpToStep(activeIndex + 1)}
+                      className="rounded-lg bg-teal-700 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-teal-800 disabled:opacity-40"
+                    >
+                      Skip
+                    </button>
+                  </div>
+                </div>
+
+                <div className="mt-2 flex flex-col items-center gap-3 sm:flex-row">
+                  <SignIllustration
+                    signId={activeStep.signId}
+                    size="md"
+                    animateMotion={true}
+                    highlightFingers={fingerHighlights}
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="font-display text-xl font-bold text-slate-900">
+                      {activeStep.kind === 'fingerspell'
+                        ? `${activeStep.displayToken} (in "${activeStep.groupPosition?.word}")`
+                        : activeStep.sign.label}
+                    </div>
+                    <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                      {activeStep.meaningText}
+                    </p>
+                    {activeStep.sign.rules.motionHint && (
+                      <p className="mt-2 rounded-lg bg-amber-50 px-2.5 py-1.5 text-[11px] font-semibold text-amber-900 ring-1 ring-amber-200">
+                        Action: {activeStep.sign.rules.motionHint}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <div className="rounded-3xl border border-slate-200/80 bg-white p-4 shadow-sm">
+                <div className="mb-2 flex items-center justify-between">
+                  <span className="text-xs font-semibold text-slate-500">Live Finger Coach</span>
+                  <span className="font-display text-xl font-bold text-slate-900">
+                    {evaluation ? `${evaluation.score}%` : '—'}
+                  </span>
+                </div>
+                <FingerCoach
+                  feedback={evaluation?.fingerFeedback ?? null}
+                  globalTips={evaluation?.globalTips}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Live Clickable Progress Strip */}
+          <section className="rounded-3xl border border-slate-200/80 bg-white p-4 shadow-sm">
+            <div className="flex gap-2.5 overflow-x-auto pb-1">
+              {translation.steps.map((step, idx) => {
+                const doneScore = stepScores[idx];
+                const isDone = typeof doneScore === 'number';
+                const isActive = idx === activeIndex;
+                return (
+                  <button
+                    key={step.key}
+                    type="button"
+                    onClick={() => jumpToStep(idx)}
+                    className={`relative flex w-24 shrink-0 flex-col items-center rounded-2xl border p-2 text-center transition-all ${
+                      isActive
+                        ? 'border-teal-600 bg-teal-50 ring-2 ring-teal-500/25'
+                        : isDone
+                          ? 'border-emerald-300 bg-emerald-50/60'
+                          : 'border-slate-200 bg-slate-50/60 hover:border-teal-300'
+                    }`}
+                  >
+                    <span className="absolute left-1.5 top-1.5 text-[10px] font-bold text-slate-400">
+                      {idx + 1}
+                    </span>
+                    {isDone && (
+                      <CheckCircle2 className="absolute right-1.5 top-1.5 h-3.5 w-3.5 text-emerald-600" />
+                    )}
+                    <SignIllustration signId={step.signId} size="sm" className="h-16 w-14" />
+                    <span className="mt-0.5 w-full truncate font-display text-[11px] font-bold text-slate-900">
+                      {step.kind === 'fingerspell' ? step.displayToken : step.sign.label}
+                    </span>
+                    {isDone && (
+                      <span className="text-[10px] font-bold text-emerald-700">{doneScore}%</span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        </div>
       ) : (
+        /* ===================== SEQUENCE STUDY & SLIDESHOW MODE ===================== */
         <>
           <div className="grid gap-5 lg:grid-cols-[1.1fr_1fr] lg:items-start">
-            {/* Active Sign Visual Stage */}
             <div className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-sm">
               <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3">
                 <span className="text-xs font-bold uppercase tracking-wider text-teal-700">
@@ -267,19 +650,27 @@ export function TextToSign({ progress, initialText, onPracticeSign }: TextToSign
               </div>
 
               <div className="flex flex-col items-center bg-gradient-to-b from-teal-50/50 via-white to-white px-6 py-6 text-center">
-                <SignIllustration signId={activeStep.signId} size="lg" />
+                <SignIllustration
+                  signId={activeStep.signId}
+                  size="lg"
+                  animateMotion={true}
+                />
                 <div className="mt-2 font-display text-3xl font-bold text-slate-900">
                   {activeStep.kind === 'fingerspell'
                     ? `${activeStep.displayToken} (in "${activeStep.groupPosition?.word}")`
                     : activeStep.sign.label}
                 </div>
+                {activeStep.sign.rules.motionHint && (
+                  <p className="mt-2 rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800 ring-1 ring-amber-200">
+                    Action: {activeStep.sign.rules.motionHint}
+                  </p>
+                )}
                 {activeStep.kind !== 'fingerspell' && (
-                  <p className="mt-1 text-xs font-medium text-slate-400">
+                  <p className="mt-1.5 text-xs font-medium text-slate-400">
                     From input: &ldquo;{activeStep.sourceText}&rdquo;
                   </p>
                 )}
 
-                {/* Progress Bar */}
                 <div className="mt-4 h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-slate-100">
                   <div
                     className="h-full rounded-full bg-teal-600 transition-all duration-300"
@@ -290,7 +681,6 @@ export function TextToSign({ progress, initialText, onPracticeSign }: TextToSign
                 </div>
               </div>
 
-              {/* Player Controls */}
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-slate-50/60 px-4 py-3">
                 <div className="flex items-center gap-1.5">
                   <button
@@ -373,7 +763,6 @@ export function TextToSign({ progress, initialText, onPracticeSign }: TextToSign
               </div>
             </div>
 
-            {/* Meaning, Location & Step-by-Step Coaching Card */}
             <div className="space-y-4">
               <div className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm">
                 <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
@@ -440,19 +829,27 @@ export function TextToSign({ progress, initialText, onPracticeSign }: TextToSign
                   </p>
                 )}
 
-                <button
-                  type="button"
-                  onClick={() => onPracticeSign(activeStep.signId)}
-                  className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-teal-800"
-                >
-                  <Camera className="h-4 w-4" />
-                  Practice &ldquo;{activeStep.sign.label}&rdquo; on Camera
-                </button>
+                <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                  <button
+                    type="button"
+                    onClick={startCameraSentence}
+                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-teal-700 px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-teal-800"
+                  >
+                    <Camera className="h-4 w-4" />
+                    Practice Whole Sentence
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onPracticeSign(activeStep.signId)}
+                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                  >
+                    Just &ldquo;{activeStep.sign.label}&rdquo;
+                  </button>
+                </div>
               </div>
             </div>
           </div>
 
-          {/* Clickable Sequence Strip */}
           <section className="rounded-3xl border border-slate-200/80 bg-white p-4 shadow-sm sm:p-5">
             <div className="mb-3 flex items-center justify-between">
               <h2 className="font-display text-base font-bold text-slate-900">
@@ -470,10 +867,7 @@ export function TextToSign({ progress, initialText, onPracticeSign }: TextToSign
                   <button
                     key={step.key}
                     type="button"
-                    onClick={() => {
-                      setPlaying(false);
-                      setActiveIndex(idx);
-                    }}
+                    onClick={() => jumpToStep(idx)}
                     className={`relative flex w-28 shrink-0 flex-col items-center rounded-2xl border p-2.5 text-center transition-all ${
                       isActive
                         ? 'border-teal-600 bg-teal-50/80 ring-2 ring-teal-500/20'
@@ -502,10 +896,6 @@ export function TextToSign({ progress, initialText, onPracticeSign }: TextToSign
               })}
             </div>
           </section>
-
-          <p className="px-1 text-center text-[11px] text-slate-400">
-            Educational note: True American Sign Language has its own grammar (topic-comment order, spatial referencing, and rich facial cues). This sequence tutor maps known vocabulary to canonical ASL signs and fingerspells names or unmapped words.
-          </p>
         </>
       )}
     </div>

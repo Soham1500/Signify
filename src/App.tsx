@@ -134,6 +134,9 @@ export function App() {
           progress={state}
           initialText={translatorSeed}
           onPracticeSign={openPractice}
+          onRecordPractice={recordPractice}
+          onUpdateSettings={updateSettings}
+          onMarkSentenceStudied={toggleSentenceStudied}
         />
       )}
       {effectiveRoute === 'recognize' && (

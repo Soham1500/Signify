@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -51,13 +51,27 @@ export function Practice({
   const [hideDemo, setHideDemo] = useState(false);
   const [activeTab, setActiveTab] = useState<'coach' | 'guide'>('coach');
   const [attemptKey, setAttemptKey] = useState(0);
+  const [autoNext, setAutoNext] = useState(false);
+  const autoNextTimerRef = useRef<number | null>(null);
 
   // Reset UI when switching signs
   useEffect(() => {
+    if (autoNextTimerRef.current !== null) {
+      window.clearTimeout(autoNextTimerRef.current);
+      autoNextTimerRef.current = null;
+    }
     setEvaluation(null);
     setMatchedScore(null);
     setHideDemo(false);
   }, [sign.id]);
+
+  useEffect(() => {
+    return () => {
+      if (autoNextTimerRef.current !== null) {
+        window.clearTimeout(autoNextTimerRef.current);
+      }
+    };
+  }, []);
 
   const handleEval = useCallback((ev: EvaluationResult | null) => {
     setEvaluation(ev);
@@ -68,8 +82,13 @@ export function Practice({
       setMatchedScore(score);
       playSuccessChime(progress.settings.soundEnabled);
       onRecordPractice(sign.id, score, true, sign.xpReward);
+      if (autoNext && nextSign) {
+        autoNextTimerRef.current = window.setTimeout(() => {
+          onSelectSign(nextSign.id);
+        }, 1000);
+      }
     },
-    [onRecordPractice, progress.settings.soundEnabled, sign.id, sign.xpReward],
+    [autoNext, nextSign, onRecordPractice, onSelectSign, progress.settings.soundEnabled, sign.id, sign.xpReward],
   );
 
   const retry = () => {
@@ -130,6 +149,15 @@ export function Practice({
         </div>
 
         <div className="flex items-center gap-2">
+          <label className="hidden cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-[11px] font-semibold text-slate-600 sm:inline-flex">
+            <input
+              type="checkbox"
+              checked={autoNext}
+              onChange={(e) => setAutoNext(e.target.checked)}
+              className="h-3.5 w-3.5 rounded accent-teal-600"
+            />
+            Auto-next
+          </label>
           <button
             type="button"
             onClick={() => onUpdateSettings({ soundEnabled: !progress.settings.soundEnabled })}
@@ -265,6 +293,7 @@ export function Practice({
                   <SignIllustration
                     signId={sign.id}
                     size="md"
+                    animateMotion={true}
                     highlightFingers={fingerHighlights}
                   />
                 </div>

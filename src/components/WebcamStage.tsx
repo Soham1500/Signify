@@ -23,10 +23,13 @@ import type {
 } from '../types/sign';
 import { ProgressRing } from './ProgressRing';
 import { SignIllustration } from './SignIllustration';
+import { SIGN_POSES } from '../data/signPoses';
 
 interface WebcamStageProps {
   mode: 'practice' | 'classify';
   targetSign?: SignDefinition;
+  /** Optional unique key per sequence step so consecutive identical signs (e.g. "L-L") reset cleanly without restarting the camera. */
+  stepKey?: string | number;
   mirror: boolean;
   showGhost: boolean;
   showSkeleton: boolean;
@@ -47,6 +50,7 @@ interface WebcamStageProps {
 export function WebcamStage({
   mode,
   targetSign,
+  stepKey,
   mirror,
   showGhost,
   showSkeleton,
@@ -102,7 +106,7 @@ export function WebcamStage({
     holdDurationMs,
   };
 
-  // Reset hold & motion tracker whenever target sign changes
+  // Reset hold & motion tracker whenever target sign or sequence step changes
   useEffect(() => {
     holdStartRef.current = null;
     holdCompletedRef.current = false;
@@ -110,7 +114,7 @@ export function WebcamStage({
     setLiveScore(null);
     setMotionPct(0);
     motionTrackerRef.current.reset(targetSign?.rules.motion ?? null);
-  }, [targetSign?.id, targetSign?.rules.motion]);
+  }, [targetSign?.id, targetSign?.rules.motion, stepKey]);
 
   const stopCamera = useCallback(() => {
     if (rafRef.current !== null) {
@@ -473,10 +477,18 @@ export function WebcamStage({
           </div>
         )}
 
-        {/* Dynamic motion progress pill */}
+        {/* Dynamic action cue & motion progress pill */}
         {cameraActive && mode === 'practice' && targetSign?.type === 'dynamic' && (
           <div className="pointer-events-none absolute inset-x-4 bottom-4">
-            <div className="mx-auto max-w-xs rounded-2xl bg-slate-900/80 px-4 py-2.5 backdrop-blur">
+            <div className="mx-auto max-w-sm rounded-2xl bg-slate-900/82 px-4 py-2.5 backdrop-blur">
+              {(SIGN_POSES[targetSign.id]?.motionPath?.label || targetSign.rules.motionHint) && (
+                <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold text-amber-200">
+                  <span className="inline-block h-2 w-2 shrink-0 rounded-full bg-amber-300 animate-pulse" />
+                  <span className="truncate">
+                    Action: {SIGN_POSES[targetSign.id]?.motionPath?.label ?? targetSign.rules.motionHint}
+                  </span>
+                </div>
+              )}
               <div className="flex items-center justify-between text-xs font-semibold text-white">
                 <span>Motion path</span>
                 <span className="text-teal-300">{motionPct}%</span>
