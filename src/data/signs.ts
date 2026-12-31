@@ -433,6 +433,7 @@ const BASE_SIGNS: SignDefinition[] = [
       'Hold your curled ring and pinky fingers down with your thumb.',
     ],
     commonMistake: 'Accidentally extending your thumb — in ASL that makes the number 3!',
+    tip: 'In ASL counting 1–5, palm typically faces inward toward you when signed alone, and forward inside multi-digit numbers or phone numbers.',
     sharedWith: 'Same handshape as the ASL letter V.',
     rules: {
       orientation: 'up',
@@ -464,6 +465,7 @@ const BASE_SIGNS: SignDefinition[] = [
       'Curl your ring and pinky fingers cleanly into your palm.',
     ],
     commonMistake: 'Raising index + middle + ring instead of thumb — in ASL that handshape is the letter W or number 6!',
+    tip: 'In ASL counting 1–5, palm faces inward toward you when signed alone, and forward in multi-digit numbers or phone numbers.',
     rules: {
       orientation: 'up',
       thumbSlot: 'out-open',
@@ -492,6 +494,7 @@ const BASE_SIGNS: SignDefinition[] = [
       'Fold your thumb firmly across the center of your palm.',
     ],
     commonMistake: 'Pressing the four fingers together — that signs the letter B instead of 4.',
+    tip: 'In ASL counting 1–5, palm faces inward when signed alone, and forward in multi-digit numbers or phone numbers.',
     rules: {
       orientation: 'up',
       thumbSlot: 'across-front',
@@ -524,6 +527,7 @@ const BASE_SIGNS: SignDefinition[] = [
       'Keep your palm relaxed and facing the camera.',
     ],
     commonMistake: 'Tucking the thumb inward (looks like 4) or keeping fingers pressed together.',
+    tip: 'In ASL counting 1–5, palm faces inward when signed alone, and forward in multi-digit numbers or phone numbers.',
     rules: {
       orientation: 'up',
       thumbSlot: 'out-open',
@@ -1190,7 +1194,7 @@ const BASE_SIGNS: SignDefinition[] = [
     commonMistake: 'Waving fingers loosely or curling them — ASL Hello uses a crisp, flat outward salute.',
     tip: 'Dynamic expression — facial expression (a friendly smile!) also carries meaning in real ASL.',
     meaning: 'Friendly greeting meaning "hello", "hi", or "hey".',
-    example: '"Hello! My name is Alex."',
+    example: '"Hello! My name is Priya."',
     facialCue: 'Warm smile and eye contact.',
     bodyLocation: 'forehead',
     handsRequired: 1,

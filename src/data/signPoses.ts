@@ -579,14 +579,22 @@ export const SIGN_POSES: Record<string, SignPose> = {
       palmNote: 'I + L + Y combined',
     },
   ),
-  HELLO: buildPose(T_OUT, EXT_TIGHT.index, EXT_TIGHT.middle, EXT_TIGHT.ring, EXT_TIGHT.pinky, {
-    tMcp: [138, 150],
-    motionPath: {
-      kind: 'wave-hello',
-      d: 'M 136 52 Q 160 32 184 54',
-      label: 'Salute gently outward',
+  HELLO: buildPose(
+    [[146, 128], [148, 102]],
+    EXT_TIGHT.index,
+    EXT_TIGHT.middle,
+    EXT_TIGHT.ring,
+    EXT_TIGHT.pinky,
+    {
+      tMcp: [142, 150],
+      motionPath: {
+        kind: 'wave-hello',
+        d: 'M 136 52 Q 160 32 184 54',
+        label: 'Salute gently outward from forehead',
+      },
+      palmNote: 'Flat B-hand salute outward',
     },
-  }),
+  ),
   YES: buildPose([[124, 138], [94, 138]], CURL.index, CURL.middle, CURL.ring, CURL.pinky, {
     tMcp: [138, 148],
     thumbInFront: true,

@@ -93,6 +93,12 @@ export function About({ onReplayGuide, onOpenContact }: AboutProps) {
                 <strong className="text-slate-800">Privacy first:</strong> Video frames never leave your phone or laptop — MediaPipe runs locally in your browser, while account progress syncs securely to Supabase.
               </span>
             </li>
+            <li className="flex gap-2">
+              <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" />
+              <span>
+                <strong className="text-slate-800">ASL vs. ISL (Indian learners note):</strong> Signify currently teaches verified <strong>American Sign Language (ASL)</strong> (with Lifeprint / ASL University cross-checks). <strong>Indian Sign Language (ISL)</strong> is a separate language — mostly two-handed for A–Z — and is planned as a dedicated future track with two-hand tracking.
+              </span>
+            </li>
           </ul>
           <div className="mt-4 flex items-center gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3 text-xs text-emerald-900">
             <ShieldCheck className="h-5 w-5 shrink-0 text-emerald-600" />

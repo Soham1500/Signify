@@ -35,7 +35,8 @@ const CURL: Record<Exclude<FingerName, 'thumb'>, FingerPts> = {
 const T_OUT: [Point2D, Point2D] = [[156, 132], [171, 114]];
 const T_ACROSS: [Point2D, Point2D] = [[120, 146], [96, 144]];
 const T_SIDE_UP: [Point2D, Point2D] = [[144, 128], [142, 102]];
-const T_PALM_LOW: [Point2D, Point2D] = [[122, 150], [92, 154]];
+// Natural flat-hand thumb resting straight alongside index side (used by THANK_YOU, PLEASE, GOOD, BAD, HAPPY, MY, YOUR, STOP)
+const T_FLAT_SIDE: [Point2D, Point2D] = [[146, 128], [148, 102]];
 
 function pose(
   thumb: [Point2D, Point2D],
@@ -95,19 +96,17 @@ export const EXTRA_SIGN_POSES: Record<string, SignPose> = {
     },
     palmNote: 'Open & fold fingers to wave',
   }),
-  THANK_YOU: pose(T_PALM_LOW, EXT_TIGHT.index, EXT_TIGHT.middle, EXT_TIGHT.ring, EXT_TIGHT.pinky, {
-    tMcp: [130, 152],
-    thumbInFront: true,
+  THANK_YOU: pose(T_FLAT_SIDE, EXT_TIGHT.index, EXT_TIGHT.middle, EXT_TIGHT.ring, EXT_TIGHT.pinky, {
+    tMcp: [142, 150],
     motionPath: {
       kind: 'move-out',
       d: 'M 140 60 Q 166 78 178 112',
-      label: 'Sweep outward from chin',
+      label: 'Sweep forward & slightly down from chin',
     },
-    palmNote: 'Flat hand from chin forward',
+    palmNote: 'Flat hand (thumb alongside) from chin',
   }),
-  PLEASE: pose(T_PALM_LOW, EXT_TIGHT.index, EXT_TIGHT.middle, EXT_TIGHT.ring, EXT_TIGHT.pinky, {
-    tMcp: [130, 152],
-    thumbInFront: true,
+  PLEASE: pose(T_FLAT_SIDE, EXT_TIGHT.index, EXT_TIGHT.middle, EXT_TIGHT.ring, EXT_TIGHT.pinky, {
+    tMcp: [142, 150],
     motionPath: {
       kind: 'circle-chest',
       d: 'M 146 108 A 20 20 0 1 1 144 92',
@@ -115,16 +114,16 @@ export const EXTRA_SIGN_POSES: Record<string, SignPose> = {
     },
     palmNote: 'Flat hand circling on chest',
   }),
-  SORRY: pose([[124, 138], [94, 138]], CURL.index, CURL.middle, CURL.ring, CURL.pinky, {
-    tMcp: [138, 148],
+  SORRY: pose(T_SIDE_UP, CURL.index, CURL.middle, CURL.ring, CURL.pinky, {
+    tMcp: [142, 150],
     thumbInFront: true,
     curledFingers: ['index', 'middle', 'ring', 'pinky'],
     motionPath: {
       kind: 'circle-chest',
       d: 'M 146 118 A 22 22 0 1 1 144 102',
-      label: 'Circle fist on chest',
+      label: 'Circle A-fist on chest',
     },
-    palmNote: 'Closed fist circling on chest',
+    palmNote: 'A-fist (thumb on side) circling chest',
   }),
   WELCOME: pose(T_OUT, EXT_TIGHT.index, EXT_TIGHT.middle, EXT_TIGHT.ring, EXT_TIGHT.pinky, {
     tMcp: [138, 150],
@@ -164,7 +163,7 @@ export const EXTRA_SIGN_POSES: Record<string, SignPose> = {
   // ===== QUESTIONS & ESSENTIALS =====
   WHO: pose(
     T_ACROSS,
-    [[122, 88], [122, 62], [116, 44]],
+    [[126, 94], [136, 98], [130, 114]],
     CURL.middle,
     CURL.ring,
     CURL.pinky,
@@ -174,10 +173,10 @@ export const EXTRA_SIGN_POSES: Record<string, SignPose> = {
       curledFingers: ['middle', 'ring', 'pinky'],
       motionPath: {
         kind: 'tap-twice',
-        d: 'M 140 42 Q 158 58 140 74',
-        label: 'Bend index near chin (furrow brows)',
+        d: 'M 144 76 Q 164 94 144 112',
+        label: 'Flutter bent index near chin (furrow brows)',
       },
-      palmNote: 'Near chin • furrow eyebrows',
+      palmNote: 'X-hook near chin • furrow brows',
     },
   ),
   WHAT: pose(T_OUT, EXT.index, EXT.middle, EXT.ring, EXT.pinky, {
@@ -234,9 +233,8 @@ export const EXTRA_SIGN_POSES: Record<string, SignPose> = {
     },
     palmNote: 'Lift A-fist on palm (2 hands)',
   }),
-  STOP: pose(T_PALM_LOW, EXT_TIGHT.index, EXT_TIGHT.middle, EXT_TIGHT.ring, EXT_TIGHT.pinky, {
-    tMcp: [130, 152],
-    thumbInFront: true,
+  STOP: pose(T_FLAT_SIDE, EXT_TIGHT.index, EXT_TIGHT.middle, EXT_TIGHT.ring, EXT_TIGHT.pinky, {
+    tMcp: [142, 150],
     motionPath: {
       kind: 'move-down',
       d: 'M 158 58 L 158 118',
@@ -282,9 +280,8 @@ export const EXTRA_SIGN_POSES: Record<string, SignPose> = {
   ),
 
   // ===== FEELINGS & ACTIONS =====
-  HAPPY: pose(T_PALM_LOW, EXT_TIGHT.index, EXT_TIGHT.middle, EXT_TIGHT.ring, EXT_TIGHT.pinky, {
-    tMcp: [130, 152],
-    thumbInFront: true,
+  HAPPY: pose(T_FLAT_SIDE, EXT_TIGHT.index, EXT_TIGHT.middle, EXT_TIGHT.ring, EXT_TIGHT.pinky, {
+    tMcp: [142, 150],
     motionPath: {
       kind: 'move-up',
       d: 'M 154 128 L 154 68',
@@ -292,19 +289,17 @@ export const EXTRA_SIGN_POSES: Record<string, SignPose> = {
     },
     palmNote: 'Brush up on chest • smile!',
   }),
-  GOOD: pose(T_PALM_LOW, EXT_TIGHT.index, EXT_TIGHT.middle, EXT_TIGHT.ring, EXT_TIGHT.pinky, {
-    tMcp: [130, 152],
-    thumbInFront: true,
+  GOOD: pose(T_FLAT_SIDE, EXT_TIGHT.index, EXT_TIGHT.middle, EXT_TIGHT.ring, EXT_TIGHT.pinky, {
+    tMcp: [142, 150],
     motionPath: {
       kind: 'move-down',
       d: 'M 148 56 Q 168 88 158 124',
       label: 'Move down & forward palm-up',
     },
-    palmNote: 'Down from chin, palm UP',
+    palmNote: 'Down from chin, palm UP (2 hands full form)',
   }),
-  BAD: pose(T_PALM_LOW, EXT_TIGHT.index, EXT_TIGHT.middle, EXT_TIGHT.ring, EXT_TIGHT.pinky, {
-    tMcp: [130, 152],
-    thumbInFront: true,
+  BAD: pose(T_FLAT_SIDE, EXT_TIGHT.index, EXT_TIGHT.middle, EXT_TIGHT.ring, EXT_TIGHT.pinky, {
+    tMcp: [142, 150],
     motionPath: {
       kind: 'move-down',
       d: 'M 156 56 L 166 124',
@@ -380,9 +375,9 @@ export const EXTRA_SIGN_POSES: Record<string, SignPose> = {
     motionPath: {
       kind: 'wave-fingers',
       d: 'M 46 54 L 154 54',
-      label: 'Gently wiggle open fingers',
+      label: 'Wiggle all fingers gently',
     },
-    palmNote: 'Wiggle open fingers gently',
+    palmNote: '2 hands palms in/up • wiggle',
   }),
 
   // ===== PRONOUNS =====
@@ -412,13 +407,12 @@ export const EXTRA_SIGN_POSES: Record<string, SignPose> = {
       palmNote: 'Point index toward listener',
     },
   ),
-  MY: pose(T_PALM_LOW, EXT_TIGHT.index, EXT_TIGHT.middle, EXT_TIGHT.ring, EXT_TIGHT.pinky, {
-    tMcp: [130, 152],
-    thumbInFront: true,
+  MY: pose(T_FLAT_SIDE, EXT_TIGHT.index, EXT_TIGHT.middle, EXT_TIGHT.ring, EXT_TIGHT.pinky, {
+    tMcp: [142, 150],
     palmNote: 'Flat hand resting on chest',
   }),
-  YOUR: pose(T_OUT, EXT_TIGHT.index, EXT_TIGHT.middle, EXT_TIGHT.ring, EXT_TIGHT.pinky, {
-    tMcp: [138, 150],
-    palmNote: 'Open palm facing listener',
+  YOUR: pose(T_FLAT_SIDE, EXT_TIGHT.index, EXT_TIGHT.middle, EXT_TIGHT.ring, EXT_TIGHT.pinky, {
+    tMcp: [142, 150],
+    palmNote: 'Flat palm facing listener',
   }),
 };

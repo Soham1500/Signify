@@ -299,17 +299,23 @@ export function Practice({
                     highlightFingers={fingerHighlights}
                   />
                 </div>
-                <div className="mt-3 flex-1 sm:mt-0">
-                  <p className="text-sm font-medium leading-relaxed text-slate-700">
-                    {sign.summary}
-                  </p>
+                <div className="mt-3 flex-1 space-y-2 sm:mt-0">
                   {sign.meaning && (
-                    <p className="mt-2 text-xs leading-relaxed text-teal-800">
-                      <span className="font-semibold">Meaning:</span> {sign.meaning}
-                    </p>
+                    <div className="rounded-xl bg-teal-50/70 px-3 py-2 text-xs leading-relaxed text-teal-950 ring-1 ring-teal-100">
+                      <span className="font-bold text-teal-800">Meaning: </span>
+                      {sign.meaning}
+                    </div>
                   )}
+                  <div className="rounded-xl bg-white px-3 py-2 text-xs leading-relaxed text-slate-700 ring-1 ring-slate-200/80">
+                    <span className="font-bold text-slate-900">Handshape: </span>
+                    {sign.summary}
+                  </div>
+                  <div className="rounded-xl bg-white px-3 py-2 text-xs leading-relaxed text-slate-700 ring-1 ring-slate-200/80">
+                    <span className="font-bold text-slate-900">Movement: </span>
+                    {sign.rules.motionHint ?? 'Hold steady in front of the camera until the green ring fills.'}
+                  </div>
                   {(sign.bodyLocation || sign.facialCue) && (
-                    <div className="mt-2 flex flex-wrap gap-1.5">
+                    <div className="flex flex-wrap gap-1.5 pt-0.5">
                       {sign.bodyLocation && sign.bodyLocation !== 'neutral' && (
                         <span className="inline-flex items-center gap-1 rounded-md bg-teal-50 px-2 py-0.5 text-[10px] font-semibold capitalize text-teal-800 ring-1 ring-teal-200">
                           <MapPin className="h-3 w-3" />
@@ -325,7 +331,7 @@ export function Practice({
                     </div>
                   )}
                   {sign.sharedWith && (
-                    <p className="mt-2 rounded-lg bg-slate-100 px-2.5 py-1.5 text-[11px] font-medium text-slate-600">
+                    <p className="rounded-lg bg-slate-100 px-2.5 py-1.5 text-[11px] font-medium text-slate-600">
                       {sign.sharedWith}
                     </p>
                   )}
