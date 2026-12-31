@@ -5,6 +5,7 @@ export interface TrailSample {
   y: number;
   t: number;
   pinchDist: number;
+  spreadAvg: number;
 }
 
 const WINDOW_MS = 2400;
@@ -27,16 +28,25 @@ export class MotionTracker {
       this.reset(kind);
     }
 
-    // Choose tracked joint based on motion kind
     const targetIdx =
-      kind === 'trace-j' ? 20 : kind === 'trace-z' ? 8 : kind === 'wave-hello' ? 12 : 9;
+      kind === 'trace-j'
+        ? 20
+        : kind === 'trace-z'
+          ? 8
+          : kind === 'wave-hello' || kind === 'move-out' || kind === 'move-down' || kind === 'move-up'
+            ? 12
+            : 9;
     const p = landmarks[targetIdx];
     const pinchDist = Math.hypot(
       landmarks[4].x - (landmarks[8].x + landmarks[12].x) * 0.5,
       landmarks[4].y - (landmarks[8].y + landmarks[12].y) * 0.5,
     );
+    const spreadAvg =
+      (Math.hypot(landmarks[8].x - landmarks[0].x, landmarks[8].y - landmarks[0].y) +
+        Math.hypot(landmarks[12].x - landmarks[0].x, landmarks[12].y - landmarks[0].y)) *
+      0.5;
 
-    this.samples.push({ x: p.x, y: p.y, t: nowMs, pinchDist });
+    this.samples.push({ x: p.x, y: p.y, t: nowMs, pinchDist, spreadAvg });
     this.samples = this.samples.filter((s) => nowMs - s.t <= WINDOW_MS);
 
     if (this.samples.length < 6) return 0;
@@ -56,7 +66,6 @@ export class MotionTracker {
     const spanY = maxY - minY;
 
     if (kind === 'trace-j') {
-      // Pinky goes DOWN then curves sideways and hooks slightly UP
       const lowestIdx = ys.indexOf(maxY);
       const beforeDown = maxY - pts[0].y;
       const hookUp = lowestIdx < pts.length - 2 ? maxY - pts[pts.length - 1].y : 0;
@@ -67,51 +76,83 @@ export class MotionTracker {
     }
 
     if (kind === 'trace-z') {
-      // Horizontal sweep + diagonal drop + horizontal sweep -> strong X & Y coverage with direction reversals
       const totalDist = this.pathLength(pts);
-      let xReversals = 0;
-      let prevDx = 0;
-      for (let i = 2; i < pts.length; i += 2) {
-        const dx = pts[i].x - pts[i - 2].x;
-        if (Math.abs(dx) < 0.008) continue;
-        if (prevDx !== 0 && Math.sign(dx) !== Math.sign(prevDx)) xReversals++;
-        prevDx = dx;
-      }
+      const xReversals = this.countReversals(xs, 0.008);
       const coverage = Math.min(1, spanX / 0.14) * 0.35 + Math.min(1, spanY / 0.11) * 0.3;
       const pathScore = Math.min(1, totalDist / 0.42) * 0.15;
       const revScore = Math.min(1, xReversals / 2) * 0.2;
       return coverage + pathScore + revScore;
     }
 
-    if (kind === 'wave-hello') {
-      // Flat hand sweeping smoothly horizontally/outward
-      return Math.min(1, spanX / 0.13) * 0.8 + Math.min(1, this.pathLength(pts) / 0.18) * 0.2;
+    if (kind === 'wave-hello' || kind === 'move-out') {
+      return Math.min(1, spanX / 0.12) * 0.7 + Math.min(1, this.pathLength(pts) / 0.16) * 0.3;
     }
 
     if (kind === 'nod-yes') {
-      // S-fist nodding up & down (vertical reversals!)
-      let yReversals = 0;
-      let prevDy = 0;
-      for (let i = 2; i < pts.length; i += 2) {
-        const dy = pts[i].y - pts[i - 2].y;
-        if (Math.abs(dy) < 0.008) continue;
-        if (prevDy !== 0 && Math.sign(dy) !== Math.sign(prevDy)) yReversals++;
-        prevDy = dy;
-      }
+      const yReversals = this.countReversals(ys, 0.008);
       const vertScore = Math.min(1, spanY / 0.09) * 0.55;
       const revScore = Math.min(1, yReversals / 2) * 0.45;
       return vertScore + revScore;
     }
 
     if (kind === 'pinch-no') {
-      // Index+middle tip distance to thumb oscillates (open -> closed pinch)
       const dists = pts.map((p) => p.pinchDist);
       const pinchRange = Math.max(...dists) - Math.min(...dists);
       const latestClosed = dists[dists.length - 1] < 0.09 ? 0.25 : 0;
       return Math.min(1, Math.min(1, pinchRange / 0.075) * 0.85 + latestClosed);
     }
 
+    if (kind === 'circle-chest') {
+      const xRev = this.countReversals(xs, 0.007);
+      const yRev = this.countReversals(ys, 0.007);
+      const coverage = Math.min(1, spanX / 0.08) * 0.3 + Math.min(1, spanY / 0.08) * 0.3;
+      const loop = Math.min(1, (xRev + yRev) / 2) * 0.25;
+      const travel = Math.min(1, this.pathLength(pts) / 0.24) * 0.15;
+      return coverage + loop + travel;
+    }
+
+    if (kind === 'move-up') {
+      const upward = Math.max(0, pts[0].y - minY);
+      return Math.min(1, upward / 0.11) * 0.75 + Math.min(1, spanY / 0.12) * 0.25;
+    }
+
+    if (kind === 'move-down') {
+      const downward = Math.max(0, maxY - pts[0].y);
+      return Math.min(1, downward / 0.11) * 0.75 + Math.min(1, spanY / 0.12) * 0.25;
+    }
+
+    if (kind === 'shake-side') {
+      const xRev = this.countReversals(xs, 0.007);
+      return Math.min(1, spanX / 0.09) * 0.5 + Math.min(1, xRev / 2) * 0.5;
+    }
+
+    if (kind === 'tap-twice') {
+      const travel = this.pathLength(pts);
+      const yRev = this.countReversals(ys, 0.005);
+      const xRev = this.countReversals(xs, 0.005);
+      return Math.min(1, travel / 0.14) * 0.55 + Math.min(1, (yRev + xRev) / 2) * 0.45;
+    }
+
+    if (kind === 'wave-fingers') {
+      const spreads = pts.map((p) => p.spreadAvg);
+      const range = Math.max(...spreads) - Math.min(...spreads);
+      const travel = this.pathLength(pts);
+      return Math.min(1, Math.max(range / 0.055, travel / 0.18));
+    }
+
     return 0;
+  }
+
+  private countReversals(values: number[], threshold: number): number {
+    let reversals = 0;
+    let prevDelta = 0;
+    for (let i = 2; i < values.length; i += 2) {
+      const d = values[i] - values[i - 2];
+      if (Math.abs(d) < threshold) continue;
+      if (prevDelta !== 0 && Math.sign(d) !== Math.sign(prevDelta)) reversals++;
+      prevDelta = d;
+    }
+    return reversals;
   }
 
   private pathLength(pts: TrailSample[]): number {

@@ -33,13 +33,44 @@ export const MODULES: ModuleDefinition[] = [
   },
   {
     id: 'phrases',
-    title: 'Everyday Words',
-    subtitle: 'Iconic static & motion expressions',
-    difficulty: 'advanced',
+    title: 'Greetings & Politeness',
+    subtitle: '10 essential conversation signs',
+    difficulty: 'intermediate',
     accent: '#EA580C',
     description:
-      'Put your handshapes into real conversation with iconic ASL expressions. Dynamic signs track both your starting handshape and movement path.',
-    signIds: ['ILY', 'HELLO', 'YES', 'NO'],
+      'Start real conversations with polite everyday signs — greetings, gratitude, apologies, introductions, and farewells — with facial and location cues.',
+    signIds: [
+      'ILY',
+      'HELLO',
+      'GOODBYE',
+      'YES',
+      'NO',
+      'THANK_YOU',
+      'PLEASE',
+      'SORRY',
+      'WELCOME',
+      'NAME',
+    ],
+  },
+  {
+    id: 'questions',
+    title: 'Questions & Essentials',
+    subtitle: '8 WH-questions & daily needs',
+    difficulty: 'advanced',
+    accent: '#DB2777',
+    description:
+      'Ask clear questions and express urgent or daily needs. Pay close attention to eyebrow cues — WH-questions use slightly furrowed eyebrows in ASL!',
+    signIds: ['WHO', 'WHAT', 'WHERE', 'HOW', 'HELP', 'STOP', 'WATER', 'FOOD'],
+  },
+  {
+    id: 'feelings',
+    title: 'Feelings & Actions',
+    subtitle: '8 expressive everyday concepts',
+    difficulty: 'advanced',
+    accent: '#4F46E5',
+    description:
+      'Share how you feel and talk about people and actions — happiness, love, learning, friendship, family, and patience.',
+    signIds: ['HAPPY', 'GOOD', 'BAD', 'LOVE', 'LEARN', 'FRIEND', 'FAMILY', 'WAIT'],
   },
 ];
 

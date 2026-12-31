@@ -8,6 +8,7 @@ import {
   Hand,
   Home,
   Info,
+  Languages,
   LogOut,
   Shield,
   Sparkles,
@@ -21,6 +22,7 @@ export type NavRoute =
   | 'dashboard'
   | 'learn'
   | 'practice'
+  | 'translate'
   | 'recognize'
   | 'quiz'
   | 'progress'
@@ -41,6 +43,7 @@ interface LayoutProps {
 const BASE_NAV_ITEMS: { id: NavRoute; label: string; icon: typeof Home }[] = [
   { id: 'dashboard', label: 'Dashboard', icon: Home },
   { id: 'learn', label: 'Lessons', icon: BookOpen },
+  { id: 'translate', label: 'Text to Sign', icon: Languages },
   { id: 'recognize', label: 'Free Sign', icon: Camera },
   { id: 'quiz', label: 'Challenge', icon: Trophy },
   { id: 'progress', label: 'Progress', icon: BarChart3 },
@@ -62,9 +65,9 @@ export function Layout({
 
   const navItems = isAdmin
     ? [
-        ...BASE_NAV_ITEMS.slice(0, 5),
+        ...BASE_NAV_ITEMS.slice(0, 6),
         { id: 'admin' as NavRoute, label: 'Users', icon: Shield },
-        BASE_NAV_ITEMS[5],
+        BASE_NAV_ITEMS[6],
       ]
     : BASE_NAV_ITEMS;
 
@@ -111,7 +114,7 @@ export function Layout({
                 <Icon
                   className={`h-4 w-4 ${isActive ? 'text-teal-700' : 'text-slate-400'}`}
                 />
-                <span>{label}</span>
+                <span>{id === 'translate' ? 'Translate' : label}</span>
                 {id === 'admin' && (
                   <span className="ml-auto rounded bg-teal-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-teal-800">
                     Admin
@@ -275,7 +278,7 @@ export function Layout({
               }`}
             >
               <Icon className="h-5 w-5" />
-              <span>{label}</span>
+              <span>{id === 'translate' ? 'Translate' : label}</span>
             </button>
           );
         })}

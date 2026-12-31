@@ -203,7 +203,9 @@ export function Progress({
       {/* Mastery Heatmap */}
       <section className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-display text-lg font-bold text-slate-900">All 40 Signs Mastery Map</h2>
+          <h2 className="font-display text-lg font-bold text-slate-900">
+            All {SIGNS.length} Signs Mastery Map
+          </h2>
           <div className="flex items-center gap-3 text-[11px] font-medium text-slate-500">
             <span className="inline-flex items-center gap-1">
               <span className="h-2.5 w-2.5 rounded-sm bg-slate-100 ring-1 ring-slate-200" /> New

@@ -7,7 +7,9 @@ import {
   Eye,
   EyeOff,
   Lightbulb,
+  MapPin,
   RotateCcw,
+  Smile,
   Sparkles,
   Volume2,
   VolumeX,
@@ -107,6 +109,11 @@ export function Practice({
                 <span className="inline-flex items-center gap-1 rounded-full bg-orange-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-orange-700 ring-1 ring-orange-200">
                   <Zap className="h-3 w-3" />
                   Motion Sign
+                </span>
+              )}
+              {sign.handsRequired === 2 && (
+                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-600">
+                  2 Hands in ASL
                 </span>
               )}
               {sp?.mastered && (
@@ -265,6 +272,27 @@ export function Practice({
                   <p className="text-sm font-medium leading-relaxed text-slate-700">
                     {sign.summary}
                   </p>
+                  {sign.meaning && (
+                    <p className="mt-2 text-xs leading-relaxed text-teal-800">
+                      <span className="font-semibold">Meaning:</span> {sign.meaning}
+                    </p>
+                  )}
+                  {(sign.bodyLocation || sign.facialCue) && (
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {sign.bodyLocation && sign.bodyLocation !== 'neutral' && (
+                        <span className="inline-flex items-center gap-1 rounded-md bg-teal-50 px-2 py-0.5 text-[10px] font-semibold capitalize text-teal-800 ring-1 ring-teal-200">
+                          <MapPin className="h-3 w-3" />
+                          {sign.bodyLocation}
+                        </span>
+                      )}
+                      {sign.facialCue && (
+                        <span className="inline-flex items-center gap-1 rounded-md bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800 ring-1 ring-amber-200">
+                          <Smile className="h-3 w-3 shrink-0" />
+                          {sign.facialCue}
+                        </span>
+                      )}
+                    </div>
+                  )}
                   {sign.sharedWith && (
                     <p className="mt-2 rounded-lg bg-slate-100 px-2.5 py-1.5 text-[11px] font-medium text-slate-600">
                       {sign.sharedWith}

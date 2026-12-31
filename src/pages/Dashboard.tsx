@@ -4,6 +4,7 @@ import {
   Camera,
   CheckCircle2,
   Flame,
+  Languages,
   Sparkles,
   Trophy,
   AlertTriangle,
@@ -88,6 +89,14 @@ export function Dashboard({
               >
                 <Camera className="h-4 w-4" />
                 Free Sign Check
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('translate')}
+                className="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white backdrop-blur transition-colors hover:bg-white/20"
+              >
+                <Languages className="h-4 w-4" />
+                Text to Sign
               </button>
               <button
                 type="button"
@@ -192,7 +201,7 @@ export function Dashboard({
           <div>
             <h2 className="font-display text-xl font-bold text-slate-900">Learning Modules</h2>
             <p className="text-xs text-slate-500 sm:text-sm">
-              40 curated ASL signs from beginner alphabet to everyday expressions
+              {totalSigns} curated ASL signs across {MODULES.length} modules — alphabet, numbers, greetings, questions &amp; feelings
             </p>
           </div>
           <button

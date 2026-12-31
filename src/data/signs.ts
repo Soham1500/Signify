@@ -1,6 +1,7 @@
+import { EXTRA_SIGNS } from './extraSigns';
 import type { SignDefinition } from '../types/sign';
 
-export const SIGNS: SignDefinition[] = [
+const BASE_SIGNS: SignDefinition[] = [
   // ===================== MODULE 1: STARTER ALPHABET =====================
   {
     id: 'A',
@@ -1155,6 +1156,11 @@ export const SIGNS: SignDefinition[] = [
       'Curl your middle and ring fingers firmly down into your palm.',
     ],
     commonMistake: 'Extending your middle finger or tucking your thumb (tucking thumb is different, not ILY).',
+    meaning: 'Casual, iconic expression meaning "I love you" — blends fingerspelled I + L + Y.',
+    example: '"Goodbye, I love you!"',
+    facialCue: 'Warm smile.',
+    bodyLocation: 'neutral',
+    handsRequired: 1,
     rules: {
       orientation: 'up',
       thumbSlot: 'out-open',
@@ -1183,6 +1189,11 @@ export const SIGNS: SignDefinition[] = [
     ],
     commonMistake: 'Waving fingers loosely or curling them — ASL Hello uses a crisp, flat outward salute.',
     tip: 'Dynamic expression — facial expression (a friendly smile!) also carries meaning in real ASL.',
+    meaning: 'Friendly greeting meaning "hello", "hi", or "hey".',
+    example: '"Hello! My name is Alex."',
+    facialCue: 'Warm smile and eye contact.',
+    bodyLocation: 'forehead',
+    handsRequired: 1,
     rules: {
       orientation: 'any',
       thumbSlot: 'any',
@@ -1212,6 +1223,11 @@ export const SIGNS: SignDefinition[] = [
       'Nod your fist forward/down and back up twice from the wrist.',
     ],
     commonMistake: 'Using a thumbs-up — real ASL "YES" is a nodding S-fist, not a thumbs-up!',
+    meaning: 'Clear affirmation meaning "yes", "yeah", "sure", or "agreed".',
+    example: '"Yes, I am ready to learn!"',
+    facialCue: 'Gentle head nod matches the fist nod.',
+    bodyLocation: 'neutral',
+    handsRequired: 1,
     rules: {
       orientation: 'any',
       thumbSlot: 'across-front',
@@ -1241,6 +1257,11 @@ export const SIGNS: SignDefinition[] = [
       'Tap your index and middle tips sharply down onto your thumb tip (once or twice).',
     ],
     commonMistake: 'Closing all four fingers together instead of pinching index + middle onto the thumb.',
+    meaning: 'Clear negation meaning "no" or "nope".',
+    example: '"No thank you."',
+    facialCue: 'Subtle side-to-side head shake reinforces negation.',
+    bodyLocation: 'neutral',
+    handsRequired: 1,
     rules: {
       orientation: 'any',
       thumbSlot: 'any',
@@ -1256,6 +1277,8 @@ export const SIGNS: SignDefinition[] = [
     },
   },
 ];
+
+export const SIGNS: SignDefinition[] = [...BASE_SIGNS, ...EXTRA_SIGNS];
 
 export const SIGN_MAP: Record<string, SignDefinition> = Object.fromEntries(
   SIGNS.map((s) => [s.id, s]),

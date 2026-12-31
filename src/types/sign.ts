@@ -1,4 +1,10 @@
-export type ModuleId = 'starter-alpha' | 'numbers' | 'full-alpha' | 'phrases';
+export type ModuleId =
+  | 'starter-alpha'
+  | 'numbers'
+  | 'full-alpha'
+  | 'phrases'
+  | 'questions'
+  | 'feelings';
 export type Difficulty = 'beginner' | 'intermediate' | 'advanced';
 export type SignType = 'static' | 'dynamic';
 export type FingerName = 'thumb' | 'index' | 'middle' | 'ring' | 'pinky';
@@ -26,7 +32,21 @@ export type ThumbSlot =
   | 'curved-oppose'    // C: thumb curved opposing fingers with gap
   | 'any';
 
-export type DynamicMotionKind = 'trace-j' | 'trace-z' | 'wave-hello' | 'nod-yes' | 'pinch-no';
+export type DynamicMotionKind =
+  | 'trace-j'
+  | 'trace-z'
+  | 'wave-hello'
+  | 'nod-yes'
+  | 'pinch-no'
+  | 'circle-chest'
+  | 'move-out'
+  | 'move-up'
+  | 'move-down'
+  | 'shake-side'
+  | 'tap-twice'
+  | 'wave-fingers';
+
+export type BodyLocation = 'neutral' | 'chest' | 'chin' | 'forehead' | 'mouth';
 
 export interface Landmark3D {
   x: number;
@@ -91,6 +111,16 @@ export interface SignDefinition {
   commonMistake: string;
   tip?: string;
   sharedWith?: string;
+  /** Plain-language meaning & usage note for lessons and Text-to-Sign tutor. */
+  meaning?: string;
+  /** Short example sentence showing natural use. */
+  example?: string;
+  /** Crucial ASL facial expression / eyebrow cue (non-manual marker). */
+  facialCue?: string;
+  /** Where near the body the sign is typically formed. */
+  bodyLocation?: BodyLocation;
+  /** Whether full canonical ASL uses 1 or 2 hands. */
+  handsRequired?: 1 | 2;
   rules: SignRules;
 }
 

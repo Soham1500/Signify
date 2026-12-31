@@ -10,6 +10,7 @@ import { Learn } from './pages/Learn';
 import { Practice } from './pages/Practice';
 import { Progress } from './pages/Progress';
 import { Quiz } from './pages/Quiz';
+import { TextToSign } from './pages/TextToSign';
 import { useAuth } from './store/auth';
 import { useProgress } from './store/progress';
 
@@ -110,6 +111,9 @@ export function App() {
           onRecordPractice={recordPractice}
           onUpdateSettings={updateSettings}
         />
+      )}
+      {effectiveRoute === 'translate' && (
+        <TextToSign progress={state} onPracticeSign={openPractice} />
       )}
       {effectiveRoute === 'recognize' && (
         <FreeRecognize

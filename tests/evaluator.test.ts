@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { classifyTopSigns, evaluateSign } from '../src/cv/evaluator';
 import { extractHandFeatures } from '../src/cv/features';
 import { MotionTracker } from '../src/cv/motionTracker';
+import { SIGN_POSES } from '../src/data/signPoses';
 import { SIGN_MAP, SIGNS, STATIC_SIGNS } from '../src/data/signs';
 import type { Landmark3D } from '../src/types/sign';
+import { translateTextToSigns } from '../src/utils/textToSign';
 
 // Realistic anatomical 3D hand generator (wrist at (0.5, 0.8), palmSize = 0.2 -> middle MCP at (0.5, 0.6))
 function makeHand(opts: {
@@ -212,8 +214,13 @@ const FIXTURES: Record<string, Landmark3D[]> = {
 };
 
 describe('ASL curriculum & static evaluator', () => {
-  it('defines 40 unique signs with matching fixtures for all static signs', () => {
-    expect(SIGNS.length).toBe(40);
+  it('defines 62 unique signs with SVG poses and fixtures for all static signs', () => {
+    expect(SIGNS.length).toBe(62);
+    const ids = new Set(SIGNS.map((s) => s.id));
+    expect(ids.size).toBe(62);
+    for (const s of SIGNS) {
+      expect(SIGN_POSES[s.id], `Missing SVG pose for ${s.id}`).toBeDefined();
+    }
     for (const s of STATIC_SIGNS) {
       expect(FIXTURES[s.id], `Missing fixture for ${s.id}`).toBeDefined();
     }
@@ -343,5 +350,67 @@ describe('MotionTracker dynamic signs', () => {
       last = mt.push('pinch-no', mkLandmarks(0.5, 0.5, g), i * 100);
     });
     expect(last).toBeGreaterThanOrEqual(0.8);
+  });
+
+  it('scores new dynamic motion kinds (circle-chest, move-up, move-down, shake-side)', () => {
+    const mtCircle = new MotionTracker();
+    const circle: [number, number][] = [
+      [0.50, 0.40], [0.58, 0.45], [0.58, 0.54], [0.50, 0.58], [0.42, 0.53], [0.42, 0.44], [0.50, 0.40],
+    ];
+    let cScore = 0;
+    circle.forEach(([x, y], i) => { cScore = mtCircle.push('circle-chest', mkLandmarks(x, y), i * 100); });
+    expect(cScore).toBeGreaterThanOrEqual(0.8);
+
+    const mtUp = new MotionTracker();
+    let uScore = 0;
+    [0.62, 0.58, 0.54, 0.50, 0.46, 0.43].forEach((y, i) => {
+      uScore = mtUp.push('move-up', mkLandmarks(0.5, y), i * 100);
+    });
+    expect(uScore).toBeGreaterThanOrEqual(0.8);
+
+    const mtDown = new MotionTracker();
+    let dScore = 0;
+    [0.38, 0.42, 0.46, 0.50, 0.54, 0.58].forEach((y, i) => {
+      dScore = mtDown.push('move-down', mkLandmarks(0.5, y), i * 100);
+    });
+    expect(dScore).toBeGreaterThanOrEqual(0.8);
+
+    const mtShake = new MotionTracker();
+    let sScore = 0;
+    [0.44, 0.52, 0.57, 0.49, 0.43, 0.52, 0.56].forEach((x, i) => {
+      sScore = mtShake.push('shake-side', mkLandmarks(x, 0.5), i * 100);
+    });
+    expect(sScore).toBeGreaterThanOrEqual(0.8);
+  });
+});
+
+describe('Text-to-Sign sequence translator', () => {
+  it('matches multi-word phrases like "thank you" and "i love you"', () => {
+    const res = translateTextToSigns('Thank you, I love you!');
+    expect(res.steps.map((s) => s.signId)).toEqual(['THANK_YOU', 'ILY']);
+    expect(res.steps[0].kind).toBe('phrase');
+    expect(res.steps[0].meaningText.toLowerCase()).toContain('gratitude');
+    expect(res.grammarTip).toBeTruthy();
+  });
+
+  it('drops helper words in gloss mode and detects WH-question cues', () => {
+    const res = translateTextToSigns('What is the name?', { glossMode: true });
+    expect(res.steps.map((s) => s.signId)).toEqual(['WHAT', 'NAME']);
+    expect(res.skippedWords).toEqual(['is', 'the']);
+    expect(res.grammarTip?.toLowerCase()).toContain('furrow');
+  });
+
+  it('keeps helper words when gloss mode is disabled', () => {
+    const res = translateTextToSigns('Where is water?', { glossMode: false });
+    expect(res.skippedWords).toEqual([]);
+    expect(res.steps.some((s) => s.kind === 'fingerspell' && s.sourceText === 'is')).toBe(true);
+  });
+
+  it('fingerspells unknown names and expands multi-digit numbers', () => {
+    const res = translateTextToSigns('Hi Soham 25');
+    expect(res.steps.map((s) => s.signId)).toEqual(['HELLO', 'S', 'O', 'H', 'A', 'M', '2', '5']);
+    expect(res.steps[1].groupPosition).toEqual({ word: 'Soham', index: 1, total: 5 });
+    expect(res.steps[6].kind).toBe('number');
+    expect(res.fingerspelledWords).toEqual(['Soham']);
   });
 });

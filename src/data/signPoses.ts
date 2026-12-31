@@ -1,3 +1,4 @@
+import { EXTRA_SIGN_POSES } from './extraSignPoses';
 import type { DynamicMotionKind, FingerName } from '../types/sign';
 
 export type Point2D = [number, number];
@@ -120,6 +121,7 @@ function buildPose(
 }
 
 export const SIGN_POSES: Record<string, SignPose> = {
+  ...EXTRA_SIGN_POSES,
   // ===== STARTER ALPHABET =====
   A: buildPose(T_SIDE_UP, CURL.index, CURL.middle, CURL.ring, CURL.pinky, {
     tMcp: [142, 150],
