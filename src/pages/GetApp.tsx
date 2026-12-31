@@ -2,7 +2,7 @@ import { useState } from 'react';
 import {
   CheckCircle2,
   Download,
-  ExternalLink,
+  Globe,
   Laptop,
   PlusSquare,
   Share,
@@ -17,7 +17,8 @@ interface GetAppProps {
   compact?: boolean;
 }
 
-const ANDROID_APK_URL = (import.meta.env.VITE_ANDROID_APK_URL as string | undefined)?.trim() || '';
+const ANDROID_APK_URL =
+  (import.meta.env.VITE_ANDROID_APK_URL as string | undefined)?.trim() || '/downloads/signify.apk';
 const IOS_APP_URL = (import.meta.env.VITE_IOS_APP_URL as string | undefined)?.trim() || '';
 
 export function GetApp({ compact = false }: GetAppProps) {
@@ -27,10 +28,6 @@ export function GetApp({ compact = false }: GetAppProps) {
 
   const handleInstallClick = async () => {
     setFeedback(null);
-    if (selected === 'android' && ANDROID_APK_URL && !canPrompt) {
-      window.open(ANDROID_APK_URL, '_blank', 'noopener,noreferrer');
-      return;
-    }
     if (selected === 'ios' && IOS_APP_URL) {
       window.open(IOS_APP_URL, '_blank', 'noopener,noreferrer');
       return;
@@ -117,6 +114,31 @@ export function GetApp({ compact = false }: GetAppProps) {
               <CheckCircle2 className="h-5 w-5" />
               Signify is already installed on this device!
             </div>
+          ) : selected === 'android' ? (
+            <>
+              <a
+                href={ANDROID_APK_URL}
+                download="signify.apk"
+                onClick={() =>
+                  setFeedback(
+                    'Downloading signify.apk — open the file when finished and tap Install.',
+                  )
+                }
+                className="mt-5 flex w-full items-center justify-center gap-2.5 rounded-2xl bg-emerald-500 px-6 py-4 text-base font-bold text-slate-950 shadow-lg shadow-emerald-950/40 transition-all hover:bg-emerald-400 active:scale-[0.99]"
+              >
+                <Download className="h-5 w-5" />
+                Download for Android (.apk)
+              </a>
+
+              <button
+                type="button"
+                onClick={handleInstallClick}
+                className="mt-2.5 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-400/35 bg-white/5 px-4 py-2.5 text-xs font-bold text-emerald-200 transition-colors hover:bg-white/10"
+              >
+                <Globe className="h-3.5 w-3.5" />
+                Or install as Web App (no APK)
+              </button>
+            </>
           ) : (
             <button
               type="button"
@@ -128,34 +150,18 @@ export function GetApp({ compact = false }: GetAppProps) {
               ) : (
                 <Download className="h-5 w-5" />
               )}
-              {selected === 'android'
-                ? 'Install / Download for Android'
-                : selected === 'ios'
-                  ? IOS_APP_URL
-                    ? 'Open on iOS App Store'
-                    : 'Install on iPhone / iPad (Safari)'
-                  : 'Install for Desktop (Windows / Mac)'}
+              {selected === 'ios'
+                ? IOS_APP_URL
+                  ? 'Open on iOS App Store'
+                  : 'Install on iPhone / iPad (Safari)'
+                : 'Install for Desktop (Windows / Mac)'}
             </button>
-          )}
-
-          {/* Optional Direct APK Button (shown when a real APK URL is configured via VITE_ANDROID_APK_URL) */}
-          {selected === 'android' && ANDROID_APK_URL && (
-            <a
-              href={ANDROID_APK_URL}
-              download
-              className="mt-2.5 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-400/40 bg-white/5 px-4 py-2.5 text-xs font-bold text-emerald-200 transition-colors hover:bg-white/10"
-            >
-              <ExternalLink className="h-3.5 w-3.5" />
-              Direct Download: Android APK File
-            </a>
           )}
 
           <p className="mt-3 text-xs font-medium text-slate-400">
             Version 2.0 ·{' '}
             {selected === 'android'
-              ? ANDROID_APK_URL
-                ? 'Android App & APK'
-                : 'Android App (Installable PWA)'
+              ? 'Android APK · 3.2 MB'
               : selected === 'ios'
                 ? IOS_APP_URL
                   ? 'iOS App Store & Home Screen App'
@@ -179,24 +185,28 @@ export function GetApp({ compact = false }: GetAppProps) {
             <ul className="mt-3 space-y-2 text-sm text-slate-300">
               <li className="flex items-start gap-2.5">
                 <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />
-                <span>Open this page in Chrome, Edge, Brave, or Samsung Internet on Android.</span>
+                <span>Download the APK.</span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />
+                <span>Open the downloaded file.</span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />
+                <span>Allow installation from your browser if requested.</span>
               </li>
               <li className="flex items-start gap-2.5">
                 <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />
                 <span>
-                  Tap <strong>Install / Download for Android</strong> above (or tap the browser menu <strong>⋮ → Install app</strong>).
+                  Tap <strong>Install</strong>.
                 </span>
               </li>
-              <li className="flex items-start gap-2.5">
-                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />
-                <span>Tap <strong>Install</strong> to add the Signify icon to your home screen — runs fullscreen like a native app.</span>
+              <li className="flex items-start gap-2.5 pt-1 text-xs text-slate-400">
+                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400/60" />
+                <span>
+                  Auto-updates from <strong>signify.ksoh0907.workers.dev</strong> and asks for camera permission once.
+                </span>
               </li>
-              {ANDROID_APK_URL && (
-                <li className="flex items-start gap-2.5">
-                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />
-                  <span>Prefer an APK? Use the Direct Download APK button, open it, allow browser install if prompted, and tap Install.</span>
-                </li>
-              )}
             </ul>
           )}
 
@@ -244,9 +254,9 @@ export function GetApp({ compact = false }: GetAppProps) {
         <section className="grid gap-3 sm:grid-cols-3">
           <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
             <ShieldCheck className="h-5 w-5 text-teal-700" />
-            <h3 className="mt-2 font-display text-sm font-bold text-slate-900">No Store Risk</h3>
+            <h3 className="mt-2 font-display text-sm font-bold text-slate-900">Direct &amp; Auto-Updating</h3>
             <p className="mt-1 text-xs leading-relaxed text-slate-500">
-              Installs directly over HTTPS with zero unknown-source warnings — always stays up to date automatically.
+              Signed Android APK plus HTTPS Web App for iOS/Desktop — loads the latest Signify updates automatically.
             </p>
           </div>
           <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">

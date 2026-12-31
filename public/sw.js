@@ -1,6 +1,6 @@
 // Signify PWA Service Worker
 // Caches core shell assets while keeping Supabase Auth & Postgres API calls strictly network-only.
-const CACHE_NAME = 'signify-shell-v2';
+const CACHE_NAME = 'signify-shell-v3';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
@@ -31,8 +31,8 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
-  // Never cache external API calls (Supabase auth/data, Google Fonts, etc.)
-  if (url.origin !== self.location.origin) return;
+  // Never cache external API calls (Supabase auth/data, Google Fonts, etc.) or downloadable binaries
+  if (url.origin !== self.location.origin || url.pathname.startsWith('/downloads/')) return;
 
   // Keep hashed JS/CSS, WASM, and MediaPipe model cache-first for fast offline/repeat loads
   if (

@@ -1,0 +1,18 @@
+{
+  "appId": "dev.signify.app",
+  "appName": "Signify",
+  "webDir": "mobile-web",
+  "server": {
+    "url": "https://signify.ksoh0907.workers.dev",
+    "cleartext": false,
+    "allowNavigation": [
+      "signify.ksoh0907.workers.dev",
+      "lcfstxeehmfzlwouebfb.supabase.co"
+    ]
+  },
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  }
+}
