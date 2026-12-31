@@ -25,6 +25,7 @@ import { useSharedCamera } from '../store/camera';
 import { getLevelInfo } from '../store/progress';
 import type { UserProfile } from '../types/auth';
 import type { UserProgressState } from '../types/sign';
+import { LegalModal } from './LegalModal';
 
 export type NavRoute =
   | 'dashboard'
@@ -78,6 +79,7 @@ export function Layout({
 }: LayoutProps) {
   const sharedCamera = useSharedCamera();
   const [bannerDismissed, setBannerDismissed] = useState(false);
+  const [legalOpen, setLegalOpen] = useState(false);
   const levelInfo = getLevelInfo(progress.xp);
   const activeNav: NavRoute = route === 'practice' ? 'learn' : route;
   const handleLogout = () => {
@@ -249,6 +251,13 @@ export function Layout({
               <HelpCircle className="h-3.5 w-3.5 text-teal-700" />
               How Signify Works
             </button>
+            <button
+              type="button"
+              onClick={() => setLegalOpen(true)}
+              className="mt-1.5 w-full text-center text-[10px] font-medium text-slate-400 transition-colors hover:text-teal-700 hover:underline"
+            >
+              Terms &amp; Privacy
+            </button>
           </div>
         )}
       </aside>
@@ -392,7 +401,14 @@ export function Layout({
               onClick={() => onNavigate('contact')}
               className="font-semibold text-teal-700 hover:text-teal-800"
             >
-              Contact Us
+              Contact
+            </button>
+            <button
+              type="button"
+              onClick={() => setLegalOpen(true)}
+              className="font-semibold hover:text-teal-700"
+            >
+              Terms
             </button>
             <button
               type="button"
@@ -437,6 +453,8 @@ export function Layout({
           );
         })}
       </nav>
+
+      <LegalModal open={legalOpen} onClose={() => setLegalOpen(false)} />
     </div>
   );
 }

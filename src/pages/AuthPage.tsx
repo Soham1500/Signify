@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import { ContactForm } from '../components/ContactForm';
+import { LegalModal, type LegalTab } from '../components/LegalModal';
 import { SignIllustration } from '../components/SignIllustration';
 import { GetApp } from './GetApp';
 import type { AuthActionResult } from '../types/auth';
@@ -75,6 +76,8 @@ export function AuthPage({
   const [notice, setNotice] = useState<string | null>(null);
   const [showDownloadModal, setShowDownloadModal] = useState(false);
   const [showContactModal, setShowContactModal] = useState(false);
+  const [agreedTerms, setAgreedTerms] = useState(false);
+  const [legalModal, setLegalModal] = useState<LegalTab | null>(null);
 
   // Clear the Google button spinner if the user returns from Chrome without finishing OAuth
   useEffect(() => {
@@ -119,6 +122,10 @@ export function AuthPage({
       }
       if (password.length < 6) {
         setError('Password must be at least 6 characters.');
+        return;
+      }
+      if (!agreedTerms) {
+        setError('Please agree to the Terms & Conditions and Privacy Policy to create an account.');
         return;
       }
     } else if (!password) {
@@ -338,6 +345,25 @@ export function AuthPage({
                     Google OAuth isn&apos;t enabled in Supabase yet — use email below or enable it in Dashboard.
                   </p>
                 )}
+                <p className="mt-2 text-center text-[11px] text-slate-400">
+                  By continuing with Google, you agree to the{' '}
+                  <button
+                    type="button"
+                    onClick={() => setLegalModal('terms')}
+                    className="font-semibold text-teal-700 hover:underline"
+                  >
+                    Terms
+                  </button>{' '}
+                  &amp;{' '}
+                  <button
+                    type="button"
+                    onClick={() => setLegalModal('privacy')}
+                    className="font-semibold text-teal-700 hover:underline"
+                  >
+                    Privacy Policy
+                  </button>
+                  .
+                </p>
 
                 <div className="my-5 flex items-center gap-3">
                   <div className="h-px flex-1 bg-slate-200" />
@@ -450,6 +476,45 @@ export function AuthPage({
                 </div>
               )}
 
+              {mode === 'signup' && (
+                <label className="flex cursor-pointer items-start gap-2.5 rounded-xl bg-slate-50 px-3 py-2.5 text-xs leading-snug text-slate-600 ring-1 ring-slate-200/80">
+                  <input
+                    type="checkbox"
+                    checked={agreedTerms}
+                    onChange={(e) => {
+                      setAgreedTerms(e.target.checked);
+                      if (e.target.checked && error?.includes('Terms')) setError(null);
+                    }}
+                    className="mt-0.5 h-4 w-4 shrink-0 rounded accent-teal-700"
+                  />
+                  <span>
+                    I agree to the{' '}
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        setLegalModal('terms');
+                      }}
+                      className="font-semibold text-teal-700 hover:underline"
+                    >
+                      Terms &amp; Conditions
+                    </button>{' '}
+                    and{' '}
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        setLegalModal('privacy');
+                      }}
+                      className="font-semibold text-teal-700 hover:underline"
+                    >
+                      Privacy Policy
+                    </button>
+                    .
+                  </span>
+                </label>
+              )}
+
               <button
                 type="submit"
                 disabled={!configured || submitting || googleBusy}
@@ -487,14 +552,22 @@ export function AuthPage({
             </span>
           </button>
 
-          <div className="flex items-center justify-center gap-3 text-xs text-slate-500">
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-xs text-slate-500">
             <button
               type="button"
               onClick={() => setShowContactModal(true)}
               className="inline-flex items-center gap-1.5 font-semibold text-teal-700 underline-offset-2 hover:text-teal-800 hover:underline"
             >
               <Mail className="h-3.5 w-3.5" />
-              Need help? Contact Us
+              Contact Us
+            </button>
+            <span className="text-slate-300">•</span>
+            <button
+              type="button"
+              onClick={() => setLegalModal('terms')}
+              className="font-semibold text-slate-600 underline-offset-2 hover:text-teal-700 hover:underline"
+            >
+              Terms &amp; Privacy
             </button>
           </div>
 
@@ -564,6 +637,12 @@ export function AuthPage({
           </div>
         </div>
       )}
+
+      <LegalModal
+        open={legalModal !== null}
+        initialTab={legalModal ?? 'terms'}
+        onClose={() => setLegalModal(null)}
+      />
     </div>
   );
 }

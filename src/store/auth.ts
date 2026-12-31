@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
+import { TERMS_VERSION } from '../components/LegalModal';
 import { getOAuthRedirectUrl } from '../lib/platform';
 import { checkGoogleOAuthEnabled, isSupabaseConfigured, supabase } from '../lib/supabase';
 import type { AuthActionResult, UserProfile } from '../types/auth';
@@ -168,6 +169,8 @@ export function useAuth() {
         options: {
           data: {
             full_name: fullName.trim(),
+            terms_accepted_at: new Date().toISOString(),
+            terms_version: TERMS_VERSION,
           },
           emailRedirectTo: window.location.origin,
         },
