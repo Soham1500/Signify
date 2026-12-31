@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { Hand, Loader2, Smartphone, X } from 'lucide-react';
+import { FirstLoginCameraPrompt, markCameraPrompted } from './components/CameraPermissionModal';
 import { Layout, type NavRoute } from './components/Layout';
 import { OnboardingModal } from './components/OnboardingModal';
 import { About } from './pages/About';
@@ -62,6 +63,7 @@ export function App() {
   const [handoffDismissed, setHandoffDismissed] = useState(false);
   const [guideOpenManually, setGuideOpenManually] = useState(false);
   const [onboardingDismissedFor, setOnboardingDismissedFor] = useState<string | null>(null);
+  const [camPromptDismissedFor, setCamPromptDismissedFor] = useState<string | null>(null);
 
   const openPractice = useCallback((signId: string) => {
     setActiveSignId(signId);
@@ -99,7 +101,9 @@ export function App() {
     (nextAction?: 'learn' | 'contact') => {
       if (userId) {
         markLocalOnboardingDone(userId);
+        markCameraPrompted(userId);
         setOnboardingDismissedFor(userId);
+        setCamPromptDismissedFor(userId);
       }
       setGuideOpenManually(false);
       completeOnboarding();
@@ -272,6 +276,12 @@ export function App() {
         open={showOnboarding}
         userName={auth.profile?.full_name}
         onComplete={handleOnboardingComplete}
+      />
+      <FirstLoginCameraPrompt
+        userId={userId}
+        onboardingOpen={showOnboarding}
+        dismissedFor={camPromptDismissedFor}
+        onDone={() => setCamPromptDismissedFor(userId)}
       />
     </CameraProvider>
   );

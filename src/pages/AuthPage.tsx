@@ -510,7 +510,7 @@ export function AuthPage({
                     >
                       Privacy Policy
                     </button>
-                    .
+                    , and acknowledge that Signify is <strong>not responsible</strong> if any sign, translation, or AI score is incorrect.
                   </span>
                 </label>
               )}

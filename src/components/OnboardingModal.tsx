@@ -10,6 +10,7 @@ import {
   Hand,
   Languages,
   Lightbulb,
+  Loader2,
   Mail,
   ShieldCheck,
   Sparkles,
@@ -17,6 +18,7 @@ import {
   Trophy,
   X,
 } from 'lucide-react';
+import { useSharedCamera } from '../store/camera';
 import { SignIllustration } from './SignIllustration';
 
 interface OnboardingModalProps {
@@ -28,7 +30,9 @@ interface OnboardingModalProps {
 const TOTAL_STEPS = 5;
 
 export function OnboardingModal({ open, userName, onComplete }: OnboardingModalProps) {
+  const sharedCamera = useSharedCamera();
   const [step, setStep] = useState(0);
+  const [cameraNote, setCameraNote] = useState<string | null>(null);
 
   if (!open) return null;
 
@@ -37,7 +41,20 @@ export function OnboardingModal({ open, userName, onComplete }: OnboardingModalP
 
   const finish = (nextAction?: 'learn' | 'contact') => {
     setStep(0);
+    setCameraNote(null);
     onComplete(nextAction);
+  };
+
+  const handleEnableCameraAndStart = async () => {
+    setCameraNote(null);
+    const s = await sharedCamera.ensureStream();
+    if (s) {
+      finish('learn');
+    } else {
+      setCameraNote(
+        'Camera was not enabled right now — you can still start and upload photos or enable it anytime from the banner.',
+      );
+    }
   };
 
   return (
@@ -259,23 +276,47 @@ export function OnboardingModal({ open, userName, onComplete }: OnboardingModalP
                   Track your streaks and weak signs in <strong>Progress</strong>, grab the Android APK or installable Web App in <strong>Get App</strong>, and reach out anytime via <strong>Contact Us</strong>.
                 </p>
               </div>
-              <div className="flex flex-col gap-2.5 sm:flex-row sm:justify-center">
+              <div className="flex flex-col items-center gap-2.5">
                 <button
                   type="button"
-                  onClick={() => finish('learn')}
-                  className="inline-flex items-center justify-center gap-2 rounded-2xl bg-teal-700 px-6 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-teal-800"
+                  disabled={sharedCamera.requesting}
+                  onClick={handleEnableCameraAndStart}
+                  className="inline-flex w-full max-w-xs items-center justify-center gap-2 rounded-2xl bg-teal-700 px-6 py-3.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-teal-800 disabled:opacity-60"
                 >
-                  <BookOpen className="h-4 w-4" />
-                  Start First Lesson
+                  {sharedCamera.requesting ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Camera className="h-4 w-4" />
+                  )}
+                  {sharedCamera.stream
+                    ? 'Start First Lesson'
+                    : sharedCamera.requesting
+                      ? 'Requesting Camera…'
+                      : 'Allow Camera Once & Start'}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => finish('contact')}
-                  className="inline-flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50"
-                >
-                  <Mail className="h-4 w-4 text-teal-700" />
-                  Need Help? Contact Us
-                </button>
+                {cameraNote && (
+                  <p className="max-w-md rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                    {cameraNote}
+                  </p>
+                )}
+                <div className="flex flex-wrap justify-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => finish('learn')}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+                  >
+                    <BookOpen className="h-3.5 w-3.5" />
+                    Skip Camera &amp; Explore
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => finish('contact')}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+                  >
+                    <Mail className="h-3.5 w-3.5 text-teal-700" />
+                    Contact Us
+                  </button>
+                </div>
               </div>
               <p className="text-xs text-slate-400">
                 You can replay this guide anytime from the About or Contact page.

@@ -559,7 +559,7 @@ const BASE_SIGNS: SignDefinition[] = [
       'Face your palm forward so the three raised fingers are clear.',
     ],
     commonMistake: 'Touching thumb to your ring finger instead (that signs 7) or curling the pinky without touching.',
-    tip: 'Memory trick: 6–9 touch thumb to fingers from SMALLEST (pinky = 6) to INDEX (9)!',
+    tip: 'Memory trick: 6–9 touch thumb to fingers from SMALLEST (pinky = 6) to INDEX (9)! Palm always faces outward (forward) for numbers 6–9.',
     rules: {
       orientation: 'up',
       thumbSlot: 'touch-pinky',
@@ -590,6 +590,7 @@ const BASE_SIGNS: SignDefinition[] = [
       'Face your palm straight toward the camera.',
     ],
     commonMistake: 'Letting the pinky drop with the ring finger.',
+    tip: 'Unlike 1–5 (palm-in alone), number 7 always keeps the palm facing outward (forward).',
     rules: {
       orientation: 'up',
       thumbSlot: 'touch-ring',
@@ -620,6 +621,7 @@ const BASE_SIGNS: SignDefinition[] = [
       'Spread the upright fingers slightly for clarity.',
     ],
     commonMistake: 'Touching the ring finger (7) or index finger (9) by mistake.',
+    tip: 'Palm always faces outward (forward) for number 8.',
     rules: {
       orientation: 'up',
       thumbSlot: 'touch-middle',
@@ -650,6 +652,7 @@ const BASE_SIGNS: SignDefinition[] = [
       'Hold steady facing forward.',
     ],
     commonMistake: 'Keeping the other three fingers relaxed/bent instead of upright.',
+    tip: 'Palm always faces outward (forward) for number 9.',
     sharedWith: 'Same handshape as the ASL letter F.',
     rules: {
       orientation: 'up',

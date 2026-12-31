@@ -5,6 +5,7 @@ type CameraPermissionState = 'prompt' | 'granted' | 'denied' | 'unknown';
 interface CameraContextValue {
   stream: MediaStream | null;
   permissionState: CameraPermissionState;
+  permissionChecked: boolean;
   requesting: boolean;
   error: string | null;
   userStopped: boolean;
@@ -26,6 +27,7 @@ export function CameraProvider({ children }: { children: React.ReactNode }) {
 
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [permissionState, setPermissionState] = useState<CameraPermissionState>('unknown');
+  const [permissionChecked, setPermissionChecked] = useState(false);
   const [requesting, setRequesting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [userStopped, setUserStopped] = useState(false);
@@ -127,10 +129,14 @@ export function CameraProvider({ children }: { children: React.ReactNode }) {
           if (status.state === 'granted' && !isStreamLive(streamRef.current)) {
             ensureStream();
           }
+          setPermissionChecked(true);
         })
         .catch(() => {
           // Safari/older browsers don't support permissions.query for 'camera'
+          if (active) setPermissionChecked(true);
         });
+    } else {
+      setPermissionChecked(true);
     }
 
     return () => {
@@ -148,6 +154,7 @@ export function CameraProvider({ children }: { children: React.ReactNode }) {
       value={{
         stream,
         permissionState,
+        permissionChecked,
         requesting,
         error,
         userStopped,

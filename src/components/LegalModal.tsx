@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { FileText, ShieldCheck, X } from 'lucide-react';
 
-export const TERMS_VERSION = '2027-01-01';
+export const TERMS_VERSION = '2027-01-01-v2';
 export const TERMS_EFFECTIVE_LABEL = 'January 1, 2027';
 
 export type LegalTab = 'terms' | 'privacy';
@@ -91,9 +91,12 @@ export function LegalModal({ open, initialTab = 'terms', onClose }: LegalModalPr
               </section>
 
               <section>
-                <h3 className="font-display text-sm font-bold text-slate-900">2. Educational Purpose &amp; AI Accuracy Disclaimer</h3>
+                <h3 className="font-display text-sm font-bold text-slate-900">2. Sign Accuracy &amp; No-Responsibility Disclaimer</h3>
                 <p className="mt-1">
-                  Signify is an <strong>independent educational practice tool</strong> for learning American Sign Language (ASL). It is <strong>not</strong> a certified interpreter, accredited school, medical aid, or emergency communication service. Sign evaluations and Text-to-Sign sequences use automated landmark rules and are approximate — real-world sign languages rely on two hands, facial expressions, posture, and regional variation. Do not rely on Signify for critical, legal, medical, or safety-sensitive communication.
+                  Signify is an <strong>independent educational practice tool</strong> for learning American Sign Language (ASL). While we strive for accuracy, <strong>we do not guarantee that every sign illustration, instruction, translation, gloss sequence, or AI evaluation score is error-free or complete</strong>. Real-world sign languages involve two hands, facial expressions, posture, context, and regional variations that automated 2D single-hand tracking cannot fully capture.
+                </p>
+                <p className="mt-1.5 rounded-xl border border-amber-200 bg-amber-50/80 px-3 py-2 text-amber-950">
+                  <strong>By using Signify, you explicitly agree that Signify and its creator(s) are NOT responsible or liable for any incorrect, incomplete, or misunderstood sign, translation, evaluation, or feedback</strong>, nor for any resulting misunderstanding, academic grade, exam result, or consequence. Signify is <strong>not</strong> a certified interpreter, accredited school, medical aid, or emergency communication service — always verify important signs with a qualified Deaf instructor or official dictionary.
                 </p>
               </section>
 
@@ -128,7 +131,7 @@ export function LegalModal({ open, initialTab = 'terms', onClose }: LegalModalPr
               <section>
                 <h3 className="font-display text-sm font-bold text-slate-900">7. Disclaimer of Warranties &amp; Limitation of Liability</h3>
                 <p className="mt-1">
-                  Signify is provided <strong>&ldquo;AS IS&rdquo; and &ldquo;AS AVAILABLE&rdquo;</strong> without warranties of any kind, express or implied, including uninterrupted availability, accuracy, or fitness for a particular purpose. To the fullest extent permitted by applicable law, Signify and its creator(s) are not liable for any direct, indirect, incidental, special, or consequential damages arising from use of the website, Android APK, inaccurate sign feedback, or loss of progress/local files.
+                  Signify is provided <strong>&ldquo;AS IS&rdquo; and &ldquo;AS AVAILABLE&rdquo;</strong> without warranties of any kind, express or implied, including uninterrupted availability, accuracy, or fitness for a particular purpose. To the fullest extent permitted by applicable law, Signify and its creator(s) are not responsible or liable for any direct, indirect, incidental, special, or consequential damages arising from use of the website, Android APK, any incorrect or inaccurate sign/translation/feedback, or loss of progress/local files.
                 </p>
               </section>
 
