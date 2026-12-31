@@ -3,6 +3,7 @@ import {
   BookOpen,
   Camera,
   CheckCircle2,
+  FileText,
   Flame,
   Languages,
   Sparkles,
@@ -65,7 +66,7 @@ export function Dashboard({
           <div>
             <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-teal-100 backdrop-blur">
               <Sparkles className="h-3.5 w-3.5" />
-              American Sign Language • Real-time AI Feedback
+              Signify v2.0 • ASL • Real-time AI Feedback
             </div>
             <h1 className="mt-3 font-display text-3xl font-bold tracking-tight sm:text-4xl">
               Learn ASL by signing right in front of your camera
@@ -193,6 +194,34 @@ export function Dashboard({
             {progress.quizzesCompleted} quiz{progress.quizzesCompleted === 1 ? '' : 'zes'} completed
           </p>
         </div>
+      </section>
+
+      {/* v2.0 500 Sentences + PDF Study Banner */}
+      <section className="flex flex-col items-start justify-between gap-4 rounded-3xl border border-teal-200 bg-gradient-to-r from-teal-50 via-white to-sky-50 p-5 shadow-sm sm:flex-row sm:items-center sm:p-6">
+        <div className="flex items-start gap-3.5">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-teal-700 text-white shadow-sm">
+            <FileText className="h-5 w-5" />
+          </div>
+          <div>
+            <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-teal-700">
+              New in v2.0
+            </div>
+            <h2 className="font-display text-lg font-bold text-slate-900">
+              500 Sentences Library + PDF &amp; Text Study
+            </h2>
+            <p className="mt-0.5 text-xs text-slate-600 sm:text-sm">
+              Browse 500 everyday sentences across 10 topics, or upload your own PDF/TXT notes to hear them spoken aloud and learn every sign in sequence.
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => onNavigate('sentences')}
+          className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-teal-800"
+        >
+          Open 500 Sentences
+          <ArrowRight className="h-4 w-4" />
+        </button>
       </section>
 
       {/* Learning Modules */}

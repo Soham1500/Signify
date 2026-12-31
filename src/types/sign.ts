@@ -227,5 +227,7 @@ export interface UserProgressState {
   dailyLog: Record<string, DailyLogEntry>;
   quizHighScore: number;
   quizzesCompleted: number;
+  /** Optional list of studied sentence IDs (from the 500-sentence library or uploaded study packs). */
+  studiedSentences?: string[];
   settings: UserSettings;
 }

@@ -384,4 +384,41 @@ export const EXTRA_SIGN_POSES: Record<string, SignPose> = {
     },
     palmNote: 'Wiggle open fingers gently',
   }),
+
+  // ===== PRONOUNS =====
+  ME: pose(
+    T_ACROSS,
+    [[120, 92], [116, 70], [112, 48]],
+    CURL.middle,
+    CURL.ring,
+    CURL.pinky,
+    {
+      tMcp: [134, 150],
+      thumbInFront: true,
+      curledFingers: ['middle', 'ring', 'pinky'],
+      palmNote: 'Point index gently at chest',
+    },
+  ),
+  YOU: pose(
+    T_ACROSS,
+    [[122, 90], [128, 66], [134, 42]],
+    CURL.middle,
+    CURL.ring,
+    CURL.pinky,
+    {
+      tMcp: [134, 150],
+      thumbInFront: true,
+      curledFingers: ['middle', 'ring', 'pinky'],
+      palmNote: 'Point index toward listener',
+    },
+  ),
+  MY: pose(T_PALM_LOW, EXT_TIGHT.index, EXT_TIGHT.middle, EXT_TIGHT.ring, EXT_TIGHT.pinky, {
+    tMcp: [130, 152],
+    thumbInFront: true,
+    palmNote: 'Flat hand resting on chest',
+  }),
+  YOUR: pose(T_OUT, EXT_TIGHT.index, EXT_TIGHT.middle, EXT_TIGHT.ring, EXT_TIGHT.pinky, {
+    tMcp: [138, 150],
+    palmNote: 'Open palm facing listener',
+  }),
 };

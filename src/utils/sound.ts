@@ -20,7 +20,7 @@ export function playSuccessChime(enabled: boolean): void {
   if (!ctx) return;
 
   const now = ctx.currentTime;
-  const notes = [523.25, 659.25, 783.99, 1046.5]; // C5 E5 G5 C6
+  const notes = [523.25, 659.25, 783.99, 1046.5];
   notes.forEach((freq, i) => {
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
@@ -36,30 +36,27 @@ export function playSuccessChime(enabled: boolean): void {
   });
 }
 
-export function playTick(enabled: boolean): void {
-  if (!enabled) return;
-  const ctx = getCtx();
-  if (!ctx) return;
-  const now = ctx.currentTime;
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
-  osc.type = 'triangle';
-  osc.frequency.setValueAtTime(440, now);
-  gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.exponentialRampToValueAtTime(0.04, now + 0.01);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
-  osc.connect(gain);
-  gain.connect(ctx.destination);
-  osc.start(now);
-  osc.stop(now + 0.1);
-}
-
-export function speakText(text: string): void {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+export function speakText(text: string, rate = 0.92, onEnd?: () => void): void {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+    onEnd?.();
+    return;
+  }
   const cleaned = text.trim();
-  if (!cleaned) return;
+  if (!cleaned) {
+    onEnd?.();
+    return;
+  }
   window.speechSynthesis.cancel();
   const utter = new SpeechSynthesisUtterance(cleaned);
-  utter.rate = 0.92;
+  utter.rate = rate;
+  if (onEnd) {
+    utter.onend = () => onEnd();
+    utter.onerror = () => onEnd();
+  }
   window.speechSynthesis.speak(utter);
+}
+
+export function stopSpeaking(): void {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+  window.speechSynthesis.cancel();
 }

@@ -10,6 +10,7 @@ import { Learn } from './pages/Learn';
 import { Practice } from './pages/Practice';
 import { Progress } from './pages/Progress';
 import { Quiz } from './pages/Quiz';
+import { Sentences } from './pages/Sentences';
 import { TextToSign } from './pages/TextToSign';
 import { useAuth } from './store/auth';
 import { useProgress } from './store/progress';
@@ -23,15 +24,23 @@ export function App() {
     recordQuizCompletion,
     updateSettings,
     resetProgress,
+    toggleSentenceStudied,
   } = useProgress(auth.user?.id ?? null);
 
   const [route, setRoute] = useState<NavRoute>('dashboard');
   const [activeSignId, setActiveSignId] = useState('A');
   const [moduleFilter, setModuleFilter] = useState('all');
+  const [translatorSeed, setTranslatorSeed] = useState<string | undefined>(undefined);
 
   const openPractice = useCallback((signId: string) => {
     setActiveSignId(signId);
     setRoute('practice');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const openInTranslator = useCallback((text: string) => {
+    setTranslatorSeed(text);
+    setRoute('translate');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
@@ -112,8 +121,20 @@ export function App() {
           onUpdateSettings={updateSettings}
         />
       )}
+      {effectiveRoute === 'sentences' && (
+        <Sentences
+          userId={auth.user?.id ?? null}
+          progress={state}
+          onToggleStudied={toggleSentenceStudied}
+          onTeachInSigns={openInTranslator}
+        />
+      )}
       {effectiveRoute === 'translate' && (
-        <TextToSign progress={state} onPracticeSign={openPractice} />
+        <TextToSign
+          progress={state}
+          initialText={translatorSeed}
+          onPracticeSign={openPractice}
+        />
       )}
       {effectiveRoute === 'recognize' && (
         <FreeRecognize

@@ -285,6 +285,8 @@ export function classifyTopSigns(features: HandFeatures, topN = 3): Classificati
   };
 
   for (const sign of STATIC_SIGNS) {
+    // Keep Free Sign focused on unambiguous single-hand alphabet, numbers & ILY (exclude body-location pronouns ME/YOU/MY/YOUR)
+    if (sign.id === 'ME' || sign.id === 'YOU' || sign.id === 'MY' || sign.id === 'YOUR') continue;
     const canonical = sharedLabels[sign.id] ?? sign.id;
     if (seenShared.has(canonical)) continue;
     seenShared.add(canonical);

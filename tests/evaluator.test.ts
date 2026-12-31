@@ -4,7 +4,9 @@ import { extractHandFeatures } from '../src/cv/features';
 import { MotionTracker } from '../src/cv/motionTracker';
 import { SIGN_POSES } from '../src/data/signPoses';
 import { SIGN_MAP, SIGNS, STATIC_SIGNS } from '../src/data/signs';
+import { SENTENCE_CATEGORIES, SENTENCES } from '../src/data/sentences';
 import type { Landmark3D } from '../src/types/sign';
+import { splitIntoSentences } from '../src/utils/documentParser';
 import { translateTextToSigns } from '../src/utils/textToSign';
 
 // Realistic anatomical 3D hand generator (wrist at (0.5, 0.8), palmSize = 0.2 -> middle MCP at (0.5, 0.6))
@@ -210,14 +212,18 @@ const FIXTURES: Record<string, Landmark3D[]> = {
   '7': makeHand({ index: 'ext', middle: 'ext', ring: 'curve', pinky: 'ext', thumbMode: 'touch-ring' }),
   '8': makeHand({ index: 'ext', middle: 'curve', ring: 'ext', pinky: 'ext', thumbMode: 'touch-middle' }),
   '9': makeHand({ index: 'curve', middle: 'ext', ring: 'ext', pinky: 'ext', thumbMode: 'touch-index' }),
+  ME: makeHand({ index: 'ext', middle: 'curl', ring: 'curl', pinky: 'curl', thumbMode: 'across' }),
+  YOU: makeHand({ index: 'ext', middle: 'curl', ring: 'curl', pinky: 'curl', thumbMode: 'across' }),
+  MY: makeHand({ index: 'ext', middle: 'ext', ring: 'ext', pinky: 'ext', thumbMode: 'across' }),
+  YOUR: makeHand({ index: 'ext', middle: 'ext', ring: 'ext', pinky: 'ext', thumbMode: 'out' }),
   ILY: makeHand({ index: 'ext', middle: 'curl', ring: 'curl', pinky: 'ext', thumbMode: 'out' }),
 };
 
 describe('ASL curriculum & static evaluator', () => {
-  it('defines 62 unique signs with SVG poses and fixtures for all static signs', () => {
-    expect(SIGNS.length).toBe(62);
+  it('defines 66 unique signs with SVG poses and fixtures for all static signs', () => {
+    expect(SIGNS.length).toBe(66);
     const ids = new Set(SIGNS.map((s) => s.id));
-    expect(ids.size).toBe(62);
+    expect(ids.size).toBe(66);
     for (const s of SIGNS) {
       expect(SIGN_POSES[s.id], `Missing SVG pose for ${s.id}`).toBeDefined();
     }
@@ -412,5 +418,38 @@ describe('Text-to-Sign sequence translator', () => {
     expect(res.steps[1].groupPosition).toEqual({ word: 'Soham', index: 1, total: 5 });
     expect(res.steps[6].kind).toBe('number');
     expect(res.fingerspelledWords).toEqual(['Soham']);
+  });
+});
+
+describe('v2.0 500-sentence library & document splitter', () => {
+  it('stores exactly 500 unique sentences (50 per category across 10 categories)', () => {
+    expect(SENTENCE_CATEGORIES.length).toBe(10);
+    expect(SENTENCES.length).toBe(500);
+    const ids = new Set(SENTENCES.map((s) => s.id));
+    expect(ids.size).toBe(500);
+    const texts = new Set(SENTENCES.map((s) => s.text.toLowerCase().trim()));
+    expect(texts.size).toBe(500);
+    for (const cat of SENTENCE_CATEGORIES) {
+      const count = SENTENCES.filter((s) => s.category === cat.id).length;
+      expect(count, `Category ${cat.id} should have 50 sentences`).toBe(50);
+    }
+  });
+
+  it('splits PDF/text blocks into clean deduplicated sentences', () => {
+    const sample = [
+      'Page 1',
+      'Hello friend!\nHow are you today?',
+      '• Please help me.\n• Thank you very much!',
+      '1. Please help me.',
+      '2. Good morning!',
+    ].join('\n\n');
+    const out = splitIntoSentences(sample);
+    expect(out).toEqual([
+      'Hello friend!',
+      'How are you today?',
+      'Please help me.',
+      'Thank you very much!',
+      'Good morning!',
+    ]);
   });
 });

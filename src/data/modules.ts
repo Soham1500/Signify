@@ -34,11 +34,11 @@ export const MODULES: ModuleDefinition[] = [
   {
     id: 'phrases',
     title: 'Greetings & Politeness',
-    subtitle: '10 essential conversation signs',
+    subtitle: '14 essential conversation & pronoun signs',
     difficulty: 'intermediate',
     accent: '#EA580C',
     description:
-      'Start real conversations with polite everyday signs — greetings, gratitude, apologies, introductions, and farewells — with facial and location cues.',
+      'Start real conversations with greetings, pronouns (I/Me, You, My, Your), gratitude, apologies, introductions, and farewells — with facial and location cues.',
     signIds: [
       'ILY',
       'HELLO',
@@ -50,6 +50,10 @@ export const MODULES: ModuleDefinition[] = [
       'SORRY',
       'WELCOME',
       'NAME',
+      'ME',
+      'YOU',
+      'MY',
+      'YOUR',
     ],
   },
   {

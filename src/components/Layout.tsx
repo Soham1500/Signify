@@ -4,6 +4,7 @@ import {
   Camera,
   Cloud,
   CloudOff,
+  FileText,
   Flame,
   Hand,
   Home,
@@ -22,6 +23,7 @@ export type NavRoute =
   | 'dashboard'
   | 'learn'
   | 'practice'
+  | 'sentences'
   | 'translate'
   | 'recognize'
   | 'quiz'
@@ -43,6 +45,7 @@ interface LayoutProps {
 const BASE_NAV_ITEMS: { id: NavRoute; label: string; icon: typeof Home }[] = [
   { id: 'dashboard', label: 'Dashboard', icon: Home },
   { id: 'learn', label: 'Lessons', icon: BookOpen },
+  { id: 'sentences', label: '500 Sentences', icon: FileText },
   { id: 'translate', label: 'Text to Sign', icon: Languages },
   { id: 'recognize', label: 'Free Sign', icon: Camera },
   { id: 'quiz', label: 'Challenge', icon: Trophy },
@@ -65,9 +68,9 @@ export function Layout({
 
   const navItems = isAdmin
     ? [
-        ...BASE_NAV_ITEMS.slice(0, 6),
+        ...BASE_NAV_ITEMS.slice(0, 7),
         { id: 'admin' as NavRoute, label: 'Users', icon: Shield },
-        BASE_NAV_ITEMS[6],
+        BASE_NAV_ITEMS[7],
       ]
     : BASE_NAV_ITEMS;
 
@@ -91,7 +94,7 @@ export function Layout({
               Signify
             </div>
             <div className="text-[11px] font-medium uppercase tracking-wider text-teal-700">
-              ASL AI Tutor
+              ASL AI Tutor • v2.0
             </div>
           </div>
         </button>
@@ -114,7 +117,18 @@ export function Layout({
                 <Icon
                   className={`h-4 w-4 ${isActive ? 'text-teal-700' : 'text-slate-400'}`}
                 />
-                <span>{id === 'translate' ? 'Translate' : label}</span>
+                <span>
+                {id === 'translate'
+                  ? 'Translate'
+                  : id === 'sentences'
+                    ? 'Sentences'
+                    : label}
+              </span>
+                {id === 'sentences' && (
+                  <span className="ml-auto rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-200">
+                    PDF
+                  </span>
+                )}
                 {id === 'admin' && (
                   <span className="ml-auto rounded bg-teal-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-teal-800">
                     Admin
@@ -278,7 +292,13 @@ export function Layout({
               }`}
             >
               <Icon className="h-5 w-5" />
-              <span>{id === 'translate' ? 'Translate' : label}</span>
+              <span>
+                {id === 'translate'
+                  ? 'Translate'
+                  : id === 'sentences'
+                    ? 'Sentences'
+                    : label}
+              </span>
             </button>
           );
         })}

@@ -24,6 +24,7 @@ import { SAMPLE_PHRASES, translateTextToSigns } from '../utils/textToSign';
 
 interface TextToSignProps {
   progress: UserProgressState;
+  initialText?: string;
   onPracticeSign: (signId: string) => void;
 }
 
@@ -41,13 +42,19 @@ const LOCATION_LABELS: Record<string, string> = {
   mouth: 'Lips / mouth',
 };
 
-export function TextToSign({ progress, onPracticeSign }: TextToSignProps) {
-  const [input, setInput] = useState('Hello friend, thank you!');
+export function TextToSign({ progress, initialText, onPracticeSign }: TextToSignProps) {
+  const [input, setInput] = useState(initialText || 'Hello friend, thank you!');
   const [glossMode, setGlossMode] = useState(true);
   const [activeIndex, setActiveIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [loop, setLoop] = useState(false);
   const [speedMs, setSpeedMs] = useState<number>(1700);
+
+  useEffect(() => {
+    if (initialText && initialText.trim()) {
+      setInput(initialText);
+    }
+  }, [initialText]);
 
   const translation = useMemo(
     () => translateTextToSigns(input, { glossMode }),

@@ -61,6 +61,7 @@ export function getDefaultProgress(): UserProgressState {
     dailyLog: {},
     quizHighScore: 0,
     quizzesCompleted: 0,
+    studiedSentences: [],
     settings: {
       mirrorCamera: true,
       showGhost: true,
@@ -321,6 +322,31 @@ export function useProgress(userId?: string | null) {
     setState(getDefaultProgress());
   }, []);
 
+  const toggleSentenceStudied = useCallback((sentenceId: string) => {
+    const today = todayKey();
+    setState((prev) => {
+      const current = prev.studiedSentences ?? [];
+      const exists = current.includes(sentenceId);
+      const nextList = exists
+        ? current.filter((id) => id !== sentenceId)
+        : [...current, sentenceId];
+
+      const log = prev.dailyLog[today] ?? { date: today, xp: 0, practices: 0, mastered: 0 };
+      const xpGain = exists ? 0 : 5;
+      return {
+        ...prev,
+        xp: prev.xp + xpGain,
+        studiedSentences: nextList,
+        dailyLog: xpGain
+          ? {
+              ...prev.dailyLog,
+              [today]: { ...log, xp: log.xp + xpGain },
+            }
+          : prev.dailyLog,
+      };
+    });
+  }, []);
+
   return {
     state,
     syncStatus,
@@ -328,5 +354,6 @@ export function useProgress(userId?: string | null) {
     recordQuizCompletion,
     updateSettings,
     resetProgress,
+    toggleSentenceStudied,
   };
 }

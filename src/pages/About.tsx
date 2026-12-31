@@ -48,7 +48,7 @@ export function About() {
             <li className="flex gap-2">
               <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-teal-600" />
               <span>
-                <strong className="text-slate-800">62 ASL signs &amp; Text-to-Sign tutor:</strong> Full A–Z manual alphabet (24 static + J &amp; Z motion), digits 0–9, 26 everyday words/phrases (greetings, politeness, WH-questions, needs, feelings, actions), plus a step-by-step Text-to-Sign sequence translator with meanings and fingerspelling.
+                <strong className="text-slate-800">66 ASL signs &amp; Text-to-Sign tutor:</strong> Full A–Z manual alphabet (24 static + J &amp; Z motion), digits 0–9, 30 everyday words/pronouns/phrases (greetings, politeness, WH-questions, needs, feelings, actions), plus a step-by-step Text-to-Sign sequence translator with meanings and fingerspelling.
               </span>
             </li>
             <li className="flex gap-2">

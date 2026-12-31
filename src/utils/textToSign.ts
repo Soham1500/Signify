@@ -144,6 +144,16 @@ const WORD_DICTIONARY: Record<string, string> = {
   wait: 'WAIT',
   waiting: 'WAIT',
   pause: 'WAIT',
+
+  // Pronouns
+  i: 'ME',
+  me: 'ME',
+  myself: 'ME',
+  you: 'YOU',
+  my: 'MY',
+  mine: 'MY',
+  your: 'YOUR',
+  yours: 'YOUR',
 };
 
 const HELPER_WORDS = new Set([
