@@ -159,7 +159,7 @@ export function GetApp({ compact = false }: GetAppProps) {
           )}
 
           <p className="mt-3 text-xs font-medium text-slate-400">
-            Version 2.0 ·{' '}
+            Version 2.1 ·{' '}
             {selected === 'android'
               ? 'Android APK · 3.2 MB'
               : selected === 'ios'

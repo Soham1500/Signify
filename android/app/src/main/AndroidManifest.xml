@@ -22,6 +22,35 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- Custom URL scheme for OAuth return (dev.signify.app://auth-callback) -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="dev.signify.app"
+                    android:host="auth-callback" />
+            </intent-filter>
+
+            <!-- Verified Android App Links for email confirmation, password reset & HTTPS callbacks -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="https"
+                    android:host="signify.ksoh0907.workers.dev"
+                    android:path="" />
+                <data
+                    android:scheme="https"
+                    android:host="signify.ksoh0907.workers.dev"
+                    android:path="/" />
+                <data
+                    android:scheme="https"
+                    android:host="signify.ksoh0907.workers.dev"
+                    android:pathPrefix="/auth" />
+            </intent-filter>
+
         </activity>
 
         <provider

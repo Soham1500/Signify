@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Hand, Loader2 } from 'lucide-react';
+import { Hand, Loader2, Smartphone, X } from 'lucide-react';
 import { Layout, type NavRoute } from './components/Layout';
 import { About } from './pages/About';
 import { AdminUsers } from './pages/AdminUsers';
@@ -13,6 +13,8 @@ import { Progress } from './pages/Progress';
 import { Quiz } from './pages/Quiz';
 import { Sentences } from './pages/Sentences';
 import { TextToSign } from './pages/TextToSign';
+import { buildAndroidAppHandoffUrl, isAndroidBrowser } from './lib/platform';
+import { loadedWithAuthCallback } from './lib/supabase';
 import { useAuth } from './store/auth';
 import { CameraProvider } from './store/camera';
 import { useProgress } from './store/progress';
@@ -33,6 +35,7 @@ export function App() {
   const [activeSignId, setActiveSignId] = useState('A');
   const [moduleFilter, setModuleFilter] = useState('all');
   const [translatorSeed, setTranslatorSeed] = useState<string | undefined>(undefined);
+  const [handoffDismissed, setHandoffDismissed] = useState(false);
 
   const openPractice = useCallback((signId: string) => {
     setActiveSignId(signId);
@@ -86,9 +89,37 @@ export function App() {
   }
 
   const effectiveRoute: NavRoute = route === 'admin' && !auth.isAdmin ? 'dashboard' : route;
+  const showOpenInAppBanner =
+    isAndroidBrowser() && loadedWithAuthCallback && !handoffDismissed && Boolean(auth.session);
 
   return (
     <CameraProvider>
+      {showOpenInAppBanner && auth.session && (
+        <div className="sticky top-0 z-50 flex items-center justify-between gap-2 bg-emerald-950 px-3 py-2 text-xs text-white shadow-md">
+          <div className="flex min-w-0 items-center gap-2">
+            <Smartphone className="h-4 w-4 shrink-0 text-emerald-400" />
+            <span className="truncate font-medium">
+              Signed in! Continue in the Signify app?
+            </span>
+          </div>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <a
+              href={buildAndroidAppHandoffUrl(auth.session)}
+              className="rounded-lg bg-emerald-500 px-3 py-1 font-bold text-slate-950 hover:bg-emerald-400"
+            >
+              Open App
+            </a>
+            <button
+              type="button"
+              onClick={() => setHandoffDismissed(true)}
+              aria-label="Dismiss banner"
+              className="rounded-md p-1 text-emerald-200 hover:bg-white/10"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
       <Layout
         route={effectiveRoute}
         onNavigate={navigate}

@@ -13,6 +13,13 @@ export const isSupabaseConfigured =
   !supabasePublicKey.includes('YOUR_KEY') &&
   !supabasePublicKey.includes('YOUR_SUPABASE_ANON_KEY');
 
+/** Captured before Supabase clears URL tokens so Android Chrome can offer a 1-tap handoff back to the APK. */
+export const loadedWithAuthCallback =
+  typeof window !== 'undefined' &&
+  (window.location.hash.includes('access_token=') ||
+    window.location.search.includes('code=') ||
+    window.location.search.includes('token_hash='));
+
 export const supabase: SupabaseClient | null = isSupabaseConfigured
   ? createClient(supabaseUrl, supabasePublicKey, {
       auth: {

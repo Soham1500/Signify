@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
+import { getOAuthRedirectUrl } from '../lib/platform';
 import { checkGoogleOAuthEnabled, isSupabaseConfigured, supabase } from '../lib/supabase';
 import type { AuthActionResult, UserProfile } from '../types/auth';
 
@@ -206,7 +207,7 @@ export function useAuth() {
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: window.location.origin,
+        redirectTo: getOAuthRedirectUrl(),
       },
     });
     if (error) {

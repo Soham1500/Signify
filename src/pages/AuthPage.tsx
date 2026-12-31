@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
@@ -73,6 +73,17 @@ export function AuthPage({
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [showDownloadModal, setShowDownloadModal] = useState(false);
+
+  // Clear the Google button spinner if the user returns from Chrome without finishing OAuth
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') {
+        setGoogleBusy(false);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, []);
 
   const switchMode = (next: AuthMode) => {
     setMode(next);

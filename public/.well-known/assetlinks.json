@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "dev.signify.app",
+      "sha256_cert_fingerprints": [
+        "F1:0D:A4:DD:38:3F:BA:27:97:0D:9C:8C:50:60:B9:9A:CD:2C:BC:D2:68:DE:C2:32:B2:07:D9:17:06:C5:A3:E9"
+      ]
+    }
+  }
+]
