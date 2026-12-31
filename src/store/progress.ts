@@ -62,6 +62,7 @@ export function getDefaultProgress(): UserProgressState {
     quizHighScore: 0,
     quizzesCompleted: 0,
     studiedSentences: [],
+    onboardingCompleted: false,
     settings: {
       mirrorCamera: true,
       showGhost: true,
@@ -107,6 +108,7 @@ export function loadProgress(userId?: string | null): UserProgressState {
 export function useProgress(userId?: string | null) {
   const [state, setState] = useState<UserProgressState>(() => loadProgress(userId));
   const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'synced' | 'offline'>('idle');
+  const [hydrated, setHydrated] = useState<boolean>(!userId || !supabase);
   const hydratedUserRef = useRef<string | null>(null);
   const saveTimerRef = useRef<number | null>(null);
 
@@ -118,10 +120,12 @@ export function useProgress(userId?: string | null) {
 
     if (!userId || !supabase) {
       setSyncStatus('idle');
+      setHydrated(true);
       return;
     }
 
     let cancelled = false;
+    setHydrated(false);
     setSyncStatus('syncing');
 
     supabase
@@ -134,15 +138,23 @@ export function useProgress(userId?: string | null) {
         if (error) {
           setSyncStatus('offline');
           hydratedUserRef.current = userId;
+          setHydrated(true);
           return;
         }
         const remote = data?.progress
           ? mergeWithDefaults(data.progress as Partial<UserProgressState>)
           : null;
-        if (remote && (remote.xp > local.xp || Object.keys(remote.signs).length >= Object.keys(local.signs).length)) {
-          setState(remote);
+        if (
+          remote &&
+          (remote.xp > local.xp || Object.keys(remote.signs).length >= Object.keys(local.signs).length)
+        ) {
+          setState({
+            ...remote,
+            onboardingCompleted: Boolean(remote.onboardingCompleted || local.onboardingCompleted),
+          });
         }
         hydratedUserRef.current = userId;
+        setHydrated(true);
         setSyncStatus('synced');
       });
 
@@ -347,13 +359,22 @@ export function useProgress(userId?: string | null) {
     });
   }, []);
 
+  const completeOnboarding = useCallback(() => {
+    setState((prev) => ({
+      ...prev,
+      onboardingCompleted: true,
+    }));
+  }, []);
+
   return {
     state,
     syncStatus,
+    hydrated,
     recordPractice,
     recordQuizCompletion,
     updateSettings,
     resetProgress,
     toggleSentenceStudied,
+    completeOnboarding,
   };
 }

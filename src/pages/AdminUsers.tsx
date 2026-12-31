@@ -2,16 +2,20 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Activity,
   Award,
+  CheckCircle2,
   Download,
+  Mail,
+  MailOpen,
   RefreshCw,
   Search,
   Shield,
+  Trash2,
   Users,
 } from 'lucide-react';
 import { SIGNS } from '../data/signs';
 import { supabase } from '../lib/supabase';
 import { getLevelInfo } from '../store/progress';
-import type { UserProfile } from '../types/auth';
+import type { ContactMessage, ContactStatus, UserProfile } from '../types/auth';
 
 function formatRelative(iso: string): string {
   const ms = Date.now() - new Date(iso).getTime();
@@ -35,11 +39,41 @@ function escapeCsv(value: string | number | boolean): string {
 }
 
 export function AdminUsers() {
+  const [tab, setTab] = useState<'users' | 'messages'>('users');
   const [users, setUsers] = useState<UserProfile[]>([]);
+  const [messages, setMessages] = useState<ContactMessage[]>([]);
+  const [messagesError, setMessagesError] = useState<string | null>(null);
+  const [messagesLoading, setMessagesLoading] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<'all' | 'active7d' | 'admin' | 'google' | 'email'>('all');
+
+  const fetchMessages = useCallback(async () => {
+    if (!supabase) return;
+    setMessagesLoading(true);
+    setMessagesError(null);
+    const { data, error: err } = await supabase
+      .from('contact_messages')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (err) {
+      const missingTable =
+        err.code === '42P01' ||
+        err.code === 'PGRST205' ||
+        err.message.toLowerCase().includes('contact_messages');
+      setMessagesError(
+        missingTable
+          ? 'Run the updated supabase/schema.sql in Supabase SQL Editor to enable the Contact Inbox table.'
+          : err.message,
+      );
+      setMessages([]);
+    } else {
+      setMessages((data ?? []) as ContactMessage[]);
+    }
+    setMessagesLoading(false);
+  }, []);
 
   const fetchUsers = useCallback(async () => {
     if (!supabase) {
@@ -65,7 +99,32 @@ export function AdminUsers() {
 
   useEffect(() => {
     fetchUsers();
-  }, [fetchUsers]);
+    fetchMessages();
+  }, [fetchUsers, fetchMessages]);
+
+  const updateMessageStatus = async (id: string, status: ContactStatus) => {
+    if (!supabase) return;
+    const { error: err } = await supabase
+      .from('contact_messages')
+      .update({ status })
+      .eq('id', id);
+    if (!err) {
+      setMessages((prev) => prev.map((m) => (m.id === id ? { ...m, status } : m)));
+    }
+  };
+
+  const deleteMessage = async (id: string) => {
+    if (!supabase) return;
+    const { error: err } = await supabase.from('contact_messages').delete().eq('id', id);
+    if (!err) {
+      setMessages((prev) => prev.filter((m) => m.id !== id));
+    }
+  };
+
+  const unreadCount = useMemo(
+    () => messages.filter((m) => m.status === 'new').length,
+    [messages],
+  );
 
   const stats = useMemo(() => {
     const now = Date.now();
@@ -147,34 +206,167 @@ export function AdminUsers() {
             Owner Admin View
           </div>
           <h1 className="mt-2 font-display text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-            Registered Learners
+            {tab === 'users' ? 'Registered Learners' : 'Contact Inbox'}
           </h1>
           <p className="mt-1 text-sm text-slate-500">
-            Protected by Supabase Row Level Security — only accounts with <code>is_admin = true</code> can view this directory.
+            Protected by Supabase Row Level Security — only accounts with <code>is_admin = true</code> can view learners and messages.
           </p>
         </div>
 
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
-            onClick={fetchUsers}
-            disabled={loading}
+            onClick={() => {
+              fetchUsers();
+              fetchMessages();
+            }}
+            disabled={loading || messagesLoading}
             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`h-3.5 w-3.5 ${loading || messagesLoading ? 'animate-spin' : ''}`} />
             Refresh
           </button>
-          <button
-            type="button"
-            onClick={exportCsv}
-            disabled={filtered.length === 0}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-teal-800 disabled:opacity-50"
-          >
-            <Download className="h-3.5 w-3.5" />
-            Export CSV
-          </button>
+          {tab === 'users' && (
+            <button
+              type="button"
+              onClick={exportCsv}
+              disabled={filtered.length === 0}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-teal-800 disabled:opacity-50"
+            >
+              <Download className="h-3.5 w-3.5" />
+              Export CSV
+            </button>
+          )}
         </div>
       </header>
+
+      {/* Admin View Tabs */}
+      <div className="inline-flex rounded-2xl bg-slate-200/70 p-1">
+        <button
+          type="button"
+          onClick={() => setTab('users')}
+          className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition-all ${
+            tab === 'users' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+          }`}
+        >
+          <Users className="h-3.5 w-3.5" />
+          Learners ({users.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab('messages')}
+          className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition-all ${
+            tab === 'messages' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+          }`}
+        >
+          <Mail className="h-3.5 w-3.5" />
+          Contact Inbox ({messages.length})
+          {unreadCount > 0 && (
+            <span className="rounded-full bg-rose-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
+              {unreadCount} new
+            </span>
+          )}
+        </button>
+      </div>
+
+      {tab === 'messages' ? (
+        <section className="space-y-3">
+          {messagesError ? (
+            <div className="rounded-3xl border border-amber-200 bg-amber-50 p-6 text-center text-sm text-amber-900">
+              <p className="font-semibold">{messagesError}</p>
+            </div>
+          ) : messagesLoading && messages.length === 0 ? (
+            <div className="rounded-3xl border border-slate-200/80 bg-white p-10 text-center text-sm text-slate-400">
+              Loading contact messages…
+            </div>
+          ) : messages.length === 0 ? (
+            <div className="rounded-3xl border border-slate-200/80 bg-white p-10 text-center text-sm text-slate-500">
+              No contact messages yet. Messages submitted from the website or Android app will appear here.
+            </div>
+          ) : (
+            messages.map((m) => (
+              <article
+                key={m.id}
+                className={`rounded-3xl border bg-white p-5 shadow-sm transition-colors ${
+                  m.status === 'new' ? 'border-teal-300 ring-1 ring-teal-100' : 'border-slate-200/80'
+                }`}
+              >
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                          m.status === 'new'
+                            ? 'bg-teal-100 text-teal-800'
+                            : m.status === 'resolved'
+                              ? 'bg-emerald-100 text-emerald-800'
+                              : 'bg-slate-100 text-slate-600'
+                        }`}
+                      >
+                        {m.status}
+                      </span>
+                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
+                        {m.topic}
+                      </span>
+                      <span className="rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-sky-700">
+                        {m.source === 'android-app' ? 'Android APK' : 'Web'}
+                      </span>
+                    </div>
+                    <h2 className="mt-2 font-display text-base font-bold text-slate-900">
+                      {m.subject}
+                    </h2>
+                    <p className="text-xs text-slate-500">
+                      From <strong className="text-slate-700">{m.name}</strong> ({m.email}) · {formatRelative(m.created_at)}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <a
+                      href={`mailto:${m.email}?subject=${encodeURIComponent(`Re: ${m.subject}`)}`}
+                      className="inline-flex items-center gap-1 rounded-lg bg-teal-700 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-teal-800"
+                    >
+                      <Mail className="h-3 w-3" />
+                      Reply
+                    </a>
+                    {m.status === 'new' && (
+                      <button
+                        type="button"
+                        onClick={() => updateMessageStatus(m.id, 'read')}
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+                      >
+                        <MailOpen className="h-3 w-3" />
+                        Mark Read
+                      </button>
+                    )}
+                    {m.status !== 'resolved' && (
+                      <button
+                        type="button"
+                        onClick={() => updateMessageStatus(m.id, 'resolved')}
+                        className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100"
+                      >
+                        <CheckCircle2 className="h-3 w-3" />
+                        Resolve
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => deleteMessage(m.id)}
+                      aria-label="Delete message"
+                      className="inline-flex items-center justify-center rounded-lg border border-rose-200 p-1.5 text-rose-600 hover:bg-rose-50"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+                <p className="mt-3 whitespace-pre-wrap rounded-2xl bg-slate-50 p-3.5 text-sm leading-relaxed text-slate-700">
+                  {m.message}
+                </p>
+              </article>
+            ))
+          )}
+        </section>
+      ) : (
+        <>
 
       {/* KPI Row */}
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -372,6 +564,8 @@ export function AdminUsers() {
           </div>
         )}
       </div>
+        </>
+      )}
     </div>
   );
 }

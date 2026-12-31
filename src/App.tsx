@@ -1,9 +1,11 @@
 import { useCallback, useState } from 'react';
 import { Hand, Loader2, Smartphone, X } from 'lucide-react';
 import { Layout, type NavRoute } from './components/Layout';
+import { OnboardingModal } from './components/OnboardingModal';
 import { About } from './pages/About';
 import { AdminUsers } from './pages/AdminUsers';
 import { AuthPage } from './pages/AuthPage';
+import { Contact } from './pages/Contact';
 import { Dashboard } from './pages/Dashboard';
 import { FreeRecognize } from './pages/FreeRecognize';
 import { GetApp } from './pages/GetApp';
@@ -19,16 +21,38 @@ import { useAuth } from './store/auth';
 import { CameraProvider } from './store/camera';
 import { useProgress } from './store/progress';
 
+const ONBOARDING_STORAGE_PREFIX = 'signify_onboarding_done_';
+
+function isLocalOnboardingDone(userId: string | null): boolean {
+  if (!userId || typeof window === 'undefined') return false;
+  try {
+    return window.localStorage.getItem(`${ONBOARDING_STORAGE_PREFIX}${userId}`) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function markLocalOnboardingDone(userId: string | null): void {
+  if (!userId || typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(`${ONBOARDING_STORAGE_PREFIX}${userId}`, '1');
+  } catch {
+    // ignore storage errors
+  }
+}
+
 export function App() {
   const auth = useAuth();
   const {
     state,
     syncStatus,
+    hydrated,
     recordPractice,
     recordQuizCompletion,
     updateSettings,
     resetProgress,
     toggleSentenceStudied,
+    completeOnboarding,
   } = useProgress(auth.user?.id ?? null);
 
   const [route, setRoute] = useState<NavRoute>('dashboard');
@@ -36,6 +60,8 @@ export function App() {
   const [moduleFilter, setModuleFilter] = useState('all');
   const [translatorSeed, setTranslatorSeed] = useState<string | undefined>(undefined);
   const [handoffDismissed, setHandoffDismissed] = useState(false);
+  const [guideOpenManually, setGuideOpenManually] = useState(false);
+  const [onboardingDismissedFor, setOnboardingDismissedFor] = useState<string | null>(null);
 
   const openPractice = useCallback((signId: string) => {
     setActiveSignId(signId);
@@ -55,9 +81,36 @@ export function App() {
   }, []);
 
   const handleSignOut = useCallback(async () => {
+    setGuideOpenManually(false);
     await auth.signOut();
     setRoute('dashboard');
   }, [auth]);
+
+  const userId = auth.user?.id ?? null;
+  const shouldAutoShowOnboarding =
+    Boolean(userId) &&
+    hydrated &&
+    !state.onboardingCompleted &&
+    onboardingDismissedFor !== userId &&
+    !isLocalOnboardingDone(userId);
+  const showOnboarding = guideOpenManually || shouldAutoShowOnboarding;
+
+  const handleOnboardingComplete = useCallback(
+    (nextAction?: 'learn' | 'contact') => {
+      if (userId) {
+        markLocalOnboardingDone(userId);
+        setOnboardingDismissedFor(userId);
+      }
+      setGuideOpenManually(false);
+      completeOnboarding();
+      if (nextAction === 'learn') {
+        navigate('learn');
+      } else if (nextAction === 'contact') {
+        navigate('contact');
+      }
+    },
+    [completeOnboarding, navigate, userId],
+  );
 
   if (auth.loading) {
     return (
@@ -127,6 +180,7 @@ export function App() {
         profile={auth.profile}
         isAdmin={auth.isAdmin}
         syncStatus={syncStatus}
+        onOpenGuide={() => setGuideOpenManually(true)}
         onSignOut={handleSignOut}
       >
         {effectiveRoute === 'dashboard' && (
@@ -198,9 +252,26 @@ export function App() {
           />
         )}
         {effectiveRoute === 'download' && <GetApp />}
+        {effectiveRoute === 'contact' && (
+          <Contact
+            userId={userId}
+            profile={auth.profile}
+            onReplayGuide={() => setGuideOpenManually(true)}
+          />
+        )}
         {effectiveRoute === 'admin' && auth.isAdmin && <AdminUsers />}
-        {effectiveRoute === 'about' && <About />}
+        {effectiveRoute === 'about' && (
+          <About
+            onReplayGuide={() => setGuideOpenManually(true)}
+            onOpenContact={() => navigate('contact')}
+          />
+        )}
       </Layout>
+      <OnboardingModal
+        open={showOnboarding}
+        userName={auth.profile?.full_name}
+        onComplete={handleOnboardingComplete}
+      />
     </CameraProvider>
   );
 }

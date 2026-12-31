@@ -210,7 +210,73 @@ $$;
 revoke all on function public.get_total_user_count() from public;
 grant execute on function public.get_total_user_count() to anon, authenticated;
 
--- 9. After signing up yourself in the app, run this ONCE (replace with YOUR email)
---    to unlock the owner-only "Users" Admin tab inside Signify:
+-- 9. Contact Us messages table (anyone can submit; only admins can read/manage)
+create table if not exists public.contact_messages (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid references auth.users (id) on delete set null,
+  name text not null check (char_length(trim(name)) between 2 and 120),
+  email text not null check (
+    char_length(trim(email)) between 5 and 254
+    and email ~* '^[^@\s]+@[^@\s]+\.[^@\s]+$'
+  ),
+  topic text not null default 'General Question' check (
+    topic in (
+      'General Question',
+      'Bug Report',
+      'Feature Request',
+      'Sign Accuracy Feedback',
+      'Account / Login Help'
+    )
+  ),
+  subject text not null check (char_length(trim(subject)) between 3 and 150),
+  message text not null check (char_length(trim(message)) between 10 and 2000),
+  status text not null default 'new' check (status in ('new', 'read', 'resolved')),
+  source text not null default 'web' check (source in ('web', 'android-app')),
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_contact_messages_created_at
+  on public.contact_messages (created_at desc);
+
+create index if not exists idx_contact_messages_new_status
+  on public.contact_messages (status)
+  where status = 'new';
+
+revoke all on table public.contact_messages from public, anon, authenticated;
+grant insert on table public.contact_messages to anon, authenticated;
+grant select, update, delete on table public.contact_messages to authenticated;
+
+alter table public.contact_messages enable row level security;
+
+drop policy if exists "Anyone can submit contact messages" on public.contact_messages;
+create policy "Anyone can submit contact messages"
+on public.contact_messages for insert
+to anon, authenticated
+with check (
+  (user_id is null or (select auth.uid()) = user_id)
+  and status = 'new'
+);
+
+drop policy if exists "Admins can read contact messages" on public.contact_messages;
+create policy "Admins can read contact messages"
+on public.contact_messages for select
+to authenticated
+using (private.is_current_user_admin());
+
+drop policy if exists "Admins can update contact messages" on public.contact_messages;
+create policy "Admins can update contact messages"
+on public.contact_messages for update
+to authenticated
+using (private.is_current_user_admin())
+with check (private.is_current_user_admin());
+
+drop policy if exists "Admins can delete contact messages" on public.contact_messages;
+create policy "Admins can delete contact messages"
+on public.contact_messages for delete
+to authenticated
+using (private.is_current_user_admin());
+
+-- 10. After signing up yourself in the app, run this ONCE (replace with YOUR email)
+--     to unlock the owner-only "Users" Admin tab & Contact Inbox inside Signify:
 --
---    update public.profiles set is_admin = true where email = 'you@example.com';
+--     update public.profiles set is_admin = true where email = 'you@example.com';

@@ -229,5 +229,7 @@ export interface UserProgressState {
   quizzesCompleted: number;
   /** Optional list of studied sentence IDs (from the 500-sentence library or uploaded study packs). */
   studiedSentences?: string[];
+  /** True once the user finishes or skips the first-time onboarding guide. */
+  onboardingCompleted?: boolean;
   settings: UserSettings;
 }

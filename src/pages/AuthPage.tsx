@@ -15,6 +15,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import { ContactForm } from '../components/ContactForm';
 import { SignIllustration } from '../components/SignIllustration';
 import { GetApp } from './GetApp';
 import type { AuthActionResult } from '../types/auth';
@@ -73,6 +74,7 @@ export function AuthPage({
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [showDownloadModal, setShowDownloadModal] = useState(false);
+  const [showContactModal, setShowContactModal] = useState(false);
 
   // Clear the Google button spinner if the user returns from Chrome without finishing OAuth
   useEffect(() => {
@@ -183,7 +185,7 @@ export function AuthPage({
             Practice American Sign Language with live AI feedback
           </h1>
           <p className="mt-4 max-w-md text-sm leading-relaxed text-teal-100/85 xl:text-base">
-            Create your free account to track mastered signs, sync XP and streaks across devices, and practice 40 ASL signs right in front of your webcam.
+            Create your free account to track mastered signs, sync XP and streaks across devices, and practice 66 ASL signs right in front of your webcam.
           </p>
 
           {/* Hand Trio Showcase */}
@@ -280,7 +282,7 @@ export function AuthPage({
               </h2>
               <p className="mt-1 text-sm text-slate-500">
                 {mode === 'signup'
-                  ? 'Start mastering 40 ASL signs with real-time coaching.'
+                  ? 'Start mastering 66 ASL signs with real-time coaching.'
                   : mode === 'signin'
                     ? 'Sign in to continue your streak and synced progress.'
                     : 'Enter your email and we’ll send a reset link.'}
@@ -485,6 +487,17 @@ export function AuthPage({
             </span>
           </button>
 
+          <div className="flex items-center justify-center gap-3 text-xs text-slate-500">
+            <button
+              type="button"
+              onClick={() => setShowContactModal(true)}
+              className="inline-flex items-center gap-1.5 font-semibold text-teal-700 underline-offset-2 hover:text-teal-800 hover:underline"
+            >
+              <Mail className="h-3.5 w-3.5" />
+              Need help? Contact Us
+            </button>
+          </div>
+
           <p className="text-center text-xs text-slate-400">
             Powered by Supabase Auth &amp; Postgres • Camera video never leaves your browser
           </p>
@@ -515,6 +528,39 @@ export function AuthPage({
               </button>
             </div>
             <GetApp compact={true} />
+          </div>
+        </div>
+      )}
+
+      {showContactModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Contact Signify"
+          onClick={() => setShowContactModal(false)}
+        >
+          <div
+            className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl animate-pop-in"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-4 flex items-center justify-between">
+              <div>
+                <h2 className="font-display text-xl font-bold text-slate-900">Contact Us</h2>
+                <p className="text-xs text-slate-500">
+                  Questions, login trouble, or feedback? Send a message anytime.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowContactModal(false)}
+                aria-label="Close contact dialog"
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <ContactForm compact={true} defaultEmail={email} defaultName={fullName} />
           </div>
         </div>
       )}

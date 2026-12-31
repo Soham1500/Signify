@@ -1,7 +1,12 @@
-import { Camera, Cpu, Hand, ShieldCheck, Sparkles, TrendingUp } from 'lucide-react';
+import { Camera, Cpu, Hand, HelpCircle, Mail, ShieldCheck, Sparkles, TrendingUp } from 'lucide-react';
 import { SignIllustration } from '../components/SignIllustration';
 
-export function About() {
+interface AboutProps {
+  onReplayGuide?: () => void;
+  onOpenContact?: () => void;
+}
+
+export function About({ onReplayGuide, onOpenContact }: AboutProps) {
   return (
     <div className="space-y-6 animate-pop-in">
       <section className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm sm:p-8">
@@ -15,6 +20,31 @@ export function About() {
         <p className="mt-3 max-w-3xl text-sm leading-relaxed text-slate-600 sm:text-base">
           Most sign language apps only show static pictures or videos — learners never know if their handshape is actually right. Signify acts like an interactive personal tutor: it watches your hand locally through your webcam using MediaPipe&apos;s 21-landmark 3D tracker, scores each finger against canonical American Sign Language (ASL) geometry, and tells you exactly what to adjust.
         </p>
+
+        {(onReplayGuide || onOpenContact) && (
+          <div className="mt-5 flex flex-wrap gap-2.5">
+            {onReplayGuide && (
+              <button
+                type="button"
+                onClick={onReplayGuide}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-4 py-2 text-xs font-bold text-white shadow-xs transition-colors hover:bg-teal-800"
+              >
+                <HelpCircle className="h-4 w-4" />
+                Replay Quick Guide
+              </button>
+            )}
+            {onOpenContact && (
+              <button
+                type="button"
+                onClick={onOpenContact}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+              >
+                <Mail className="h-4 w-4 text-teal-700" />
+                Contact Us
+              </button>
+            )}
+          </div>
+        )}
 
         <div className="mt-6 grid gap-4 md:grid-cols-3">
           <div className="rounded-2xl border border-slate-100 bg-slate-50 p-4">
@@ -60,7 +90,7 @@ export function About() {
             <li className="flex gap-2">
               <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-teal-600" />
               <span>
-                <strong className="text-slate-800">Privacy first:</strong> Zero backend servers required. Video frames never leave your computer and progress is stored in localStorage.
+                <strong className="text-slate-800">Privacy first:</strong> Video frames never leave your phone or laptop — MediaPipe runs locally in your browser, while account progress syncs securely to Supabase.
               </span>
             </li>
           </ul>

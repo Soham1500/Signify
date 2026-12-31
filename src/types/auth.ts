@@ -21,3 +21,25 @@ export interface AuthActionResult {
   needsEmailConfirmation?: boolean;
   message?: string;
 }
+
+export type ContactTopic =
+  | 'General Question'
+  | 'Bug Report'
+  | 'Feature Request'
+  | 'Sign Accuracy Feedback'
+  | 'Account / Login Help';
+
+export type ContactStatus = 'new' | 'read' | 'resolved';
+
+export interface ContactMessage {
+  id: string;
+  user_id: string | null;
+  name: string;
+  email: string;
+  topic: ContactTopic;
+  subject: string;
+  message: string;
+  status: ContactStatus;
+  source: 'web' | 'android-app';
+  created_at: string;
+}

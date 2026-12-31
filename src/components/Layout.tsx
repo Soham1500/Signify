@@ -10,10 +10,12 @@ import {
   FileText,
   Flame,
   Hand,
+  HelpCircle,
   Home,
   Info,
   Languages,
   LogOut,
+  Mail,
   Shield,
   Sparkles,
   Trophy,
@@ -34,6 +36,7 @@ export type NavRoute =
   | 'quiz'
   | 'progress'
   | 'download'
+  | 'contact'
   | 'admin'
   | 'about';
 
@@ -44,6 +47,7 @@ interface LayoutProps {
   profile: UserProfile | null;
   isAdmin: boolean;
   syncStatus: 'idle' | 'syncing' | 'synced' | 'offline';
+  onOpenGuide: () => void;
   onSignOut: () => void;
   children: React.ReactNode;
 }
@@ -57,6 +61,7 @@ const BASE_NAV_ITEMS: { id: NavRoute; label: string; icon: typeof Home }[] = [
   { id: 'quiz', label: 'Challenge', icon: Trophy },
   { id: 'progress', label: 'Progress', icon: BarChart3 },
   { id: 'download', label: 'Get App', icon: Download },
+  { id: 'contact', label: 'Contact Us', icon: Mail },
   { id: 'about', label: 'About', icon: Info },
 ];
 
@@ -67,6 +72,7 @@ export function Layout({
   profile,
   isAdmin,
   syncStatus,
+  onOpenGuide,
   onSignOut,
   children,
 }: LayoutProps) {
@@ -81,9 +87,9 @@ export function Layout({
 
   const navItems = isAdmin
     ? [
-        ...BASE_NAV_ITEMS.slice(0, 8),
+        ...BASE_NAV_ITEMS.slice(0, 9),
         { id: 'admin' as NavRoute, label: 'Users', icon: Shield },
-        BASE_NAV_ITEMS[8],
+        BASE_NAV_ITEMS[9],
       ]
     : BASE_NAV_ITEMS;
 
@@ -113,7 +119,7 @@ export function Layout({
         </button>
 
         {/* Nav Links */}
-        <nav className="mt-2 flex-1 space-y-1 px-3">
+        <nav className="mt-1 flex-1 space-y-1 overflow-y-auto px-3 pb-2">
           {navItems.map(({ id, label, icon: Icon }) => {
             const isActive = activeNav === id;
             return (
@@ -235,6 +241,14 @@ export function Layout({
                 <LogOut className="h-4 w-4" />
               </button>
             </div>
+            <button
+              type="button"
+              onClick={onOpenGuide}
+              className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
+            >
+              <HelpCircle className="h-3.5 w-3.5 text-teal-700" />
+              How Signify Works
+            </button>
           </div>
         )}
       </aside>
@@ -262,6 +276,15 @@ export function Layout({
             <Sparkles className="h-3.5 w-3.5" />
             {progress.xp} XP
           </span>
+          <button
+            type="button"
+            onClick={onOpenGuide}
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600 hover:bg-teal-50 hover:text-teal-700"
+            aria-label="How Signify Works"
+            title="How Signify Works"
+          >
+            <HelpCircle className="h-4 w-4" />
+          </button>
           <button
             type="button"
             onClick={() => onNavigate('download')}
@@ -347,6 +370,45 @@ export function Layout({
           )}
 
           {children}
+
+          {/* Mobile quick footer links for secondary pages */}
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 border-t border-slate-200/70 pt-4 text-xs text-slate-500 lg:hidden">
+            <button
+              type="button"
+              onClick={() => onNavigate('quiz')}
+              className="font-semibold hover:text-teal-700"
+            >
+              Challenge
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('progress')}
+              className="font-semibold hover:text-teal-700"
+            >
+              Progress
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('contact')}
+              className="font-semibold text-teal-700 hover:text-teal-800"
+            >
+              Contact Us
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('about')}
+              className="font-semibold hover:text-teal-700"
+            >
+              About
+            </button>
+            <button
+              type="button"
+              onClick={onOpenGuide}
+              className="font-semibold hover:text-teal-700"
+            >
+              Quick Guide
+            </button>
+          </div>
         </div>
       </main>
 
