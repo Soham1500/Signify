@@ -1,7 +1,12 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { supabase } from '../lib/supabase';
 import type { UserProgressState, UserSettings } from '../types/sign';
 
-const STORAGE_KEY = 'signify_progress_v1';
+const STORAGE_PREFIX = 'signify_progress_v1';
+
+function storageKeyFor(userId?: string | null): string {
+  return userId ? `${STORAGE_PREFIX}_${userId}` : STORAGE_PREFIX;
+}
 
 export function todayKey(date = new Date()): string {
   const y = date.getFullYear();
@@ -66,44 +71,145 @@ export function getDefaultProgress(): UserProgressState {
   };
 }
 
+function mergeWithDefaults(partial: Partial<UserProgressState> | null | undefined): UserProgressState {
+  const defaults = getDefaultProgress();
+  if (!partial || typeof partial !== 'object') return defaults;
+  return {
+    ...defaults,
+    ...partial,
+    signs: partial.signs ?? {},
+    dailyLog: partial.dailyLog ?? {},
+    settings: {
+      ...defaults.settings,
+      ...(partial.settings ?? {}),
+    },
+  };
+}
+
 function daysBetween(a: string, b: string): number {
   const da = new Date(`${a}T00:00:00`);
   const db = new Date(`${b}T00:00:00`);
   return Math.round((db.getTime() - da.getTime()) / 86400000);
 }
 
-export function loadProgress(): UserProgressState {
+export function loadProgress(userId?: string | null): UserProgressState {
   if (typeof window === 'undefined') return getDefaultProgress();
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const raw = window.localStorage.getItem(storageKeyFor(userId));
     if (!raw) return getDefaultProgress();
-    const parsed = JSON.parse(raw) as Partial<UserProgressState>;
-    const defaults = getDefaultProgress();
-    return {
-      ...defaults,
-      ...parsed,
-      signs: parsed.signs ?? {},
-      dailyLog: parsed.dailyLog ?? {},
-      settings: {
-        ...defaults.settings,
-        ...(parsed.settings ?? {}),
-      },
-    };
+    return mergeWithDefaults(JSON.parse(raw) as Partial<UserProgressState>);
   } catch {
     return getDefaultProgress();
   }
 }
 
-export function useProgress() {
-  const [state, setState] = useState<UserProgressState>(() => loadProgress());
+export function useProgress(userId?: string | null) {
+  const [state, setState] = useState<UserProgressState>(() => loadProgress(userId));
+  const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'synced' | 'offline'>('idle');
+  const hydratedUserRef = useRef<string | null>(null);
+  const saveTimerRef = useRef<number | null>(null);
 
+  // Switch local cache & pull latest cloud progress whenever userId changes
+  useEffect(() => {
+    const local = loadProgress(userId);
+    setState(local);
+    hydratedUserRef.current = null;
+
+    if (!userId || !supabase) {
+      setSyncStatus('idle');
+      return;
+    }
+
+    let cancelled = false;
+    setSyncStatus('syncing');
+
+    supabase
+      .from('user_progress')
+      .select('progress')
+      .eq('user_id', userId)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (cancelled) return;
+        if (error) {
+          setSyncStatus('offline');
+          hydratedUserRef.current = userId;
+          return;
+        }
+        const remote = data?.progress
+          ? mergeWithDefaults(data.progress as Partial<UserProgressState>)
+          : null;
+        if (remote && (remote.xp > local.xp || Object.keys(remote.signs).length >= Object.keys(local.signs).length)) {
+          setState(remote);
+        }
+        hydratedUserRef.current = userId;
+        setSyncStatus('synced');
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
+
+  // Persist locally on every update
   useEffect(() => {
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      window.localStorage.setItem(storageKeyFor(userId), JSON.stringify(state));
     } catch {
       // ignore storage quota errors
     }
-  }, [state]);
+  }, [state, userId]);
+
+  // Debounced cloud sync to Postgres (user_progress + profiles summary stats)
+  useEffect(() => {
+    if (!userId || !supabase || hydratedUserRef.current !== userId) return;
+
+    if (saveTimerRef.current !== null) {
+      window.clearTimeout(saveTimerRef.current);
+    }
+
+    setSyncStatus('syncing');
+    saveTimerRef.current = window.setTimeout(async () => {
+      const masteredCount = Object.values(state.signs).filter((s) => s.mastered).length;
+      const nowIso = new Date().toISOString();
+
+      const [progRes, profRes] = await Promise.all([
+        supabase!
+          .from('user_progress')
+          .upsert(
+            {
+              user_id: userId,
+              progress: state,
+              updated_at: nowIso,
+            },
+            { onConflict: 'user_id' },
+          ),
+        supabase!
+          .from('profiles')
+          .update({
+            xp: state.xp,
+            streak: state.streak,
+            best_streak: state.bestStreak,
+            mastered_count: masteredCount,
+            quizzes_completed: state.quizzesCompleted,
+            quiz_high_score: state.quizHighScore,
+            last_seen_at: nowIso,
+          })
+          .eq('id', userId),
+      ]);
+
+      if (progRes.error || profRes.error) {
+        setSyncStatus('offline');
+      } else {
+        setSyncStatus('synced');
+      }
+    }, 900);
+
+    return () => {
+      if (saveTimerRef.current !== null) {
+        window.clearTimeout(saveTimerRef.current);
+      }
+    };
+  }, [state, userId]);
 
   const recordPractice = useCallback(
     (signId: string, score: number, masteredNow: boolean, xpEarned: number) => {
@@ -217,6 +323,7 @@ export function useProgress() {
 
   return {
     state,
+    syncStatus,
     recordPractice,
     recordQuizCompletion,
     updateSettings,

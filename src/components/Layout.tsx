@@ -2,14 +2,19 @@ import {
   BarChart3,
   BookOpen,
   Camera,
+  Cloud,
+  CloudOff,
   Flame,
   Hand,
   Home,
   Info,
+  LogOut,
+  Shield,
   Sparkles,
   Trophy,
 } from 'lucide-react';
 import { getLevelInfo } from '../store/progress';
+import type { UserProfile } from '../types/auth';
 import type { UserProgressState } from '../types/sign';
 
 export type NavRoute =
@@ -19,16 +24,21 @@ export type NavRoute =
   | 'recognize'
   | 'quiz'
   | 'progress'
+  | 'admin'
   | 'about';
 
 interface LayoutProps {
   route: NavRoute;
   onNavigate: (route: NavRoute) => void;
   progress: UserProgressState;
+  profile: UserProfile | null;
+  isAdmin: boolean;
+  syncStatus: 'idle' | 'syncing' | 'synced' | 'offline';
+  onSignOut: () => void;
   children: React.ReactNode;
 }
 
-const NAV_ITEMS: { id: NavRoute; label: string; icon: typeof Home }[] = [
+const BASE_NAV_ITEMS: { id: NavRoute; label: string; icon: typeof Home }[] = [
   { id: 'dashboard', label: 'Dashboard', icon: Home },
   { id: 'learn', label: 'Lessons', icon: BookOpen },
   { id: 'recognize', label: 'Free Sign', icon: Camera },
@@ -37,9 +47,28 @@ const NAV_ITEMS: { id: NavRoute; label: string; icon: typeof Home }[] = [
   { id: 'about', label: 'About', icon: Info },
 ];
 
-export function Layout({ route, onNavigate, progress, children }: LayoutProps) {
+export function Layout({
+  route,
+  onNavigate,
+  progress,
+  profile,
+  isAdmin,
+  syncStatus,
+  onSignOut,
+  children,
+}: LayoutProps) {
   const levelInfo = getLevelInfo(progress.xp);
   const activeNav: NavRoute = route === 'practice' ? 'learn' : route;
+
+  const navItems = isAdmin
+    ? [
+        ...BASE_NAV_ITEMS.slice(0, 5),
+        { id: 'admin' as NavRoute, label: 'Users', icon: Shield },
+        BASE_NAV_ITEMS[5],
+      ]
+    : BASE_NAV_ITEMS;
+
+  const initials = (profile?.full_name || profile?.email || 'U').slice(0, 2).toUpperCase();
 
   return (
     <div className="min-h-screen bg-[#F6F8F7] text-slate-900 lg:flex">
@@ -66,7 +95,7 @@ export function Layout({ route, onNavigate, progress, children }: LayoutProps) {
 
         {/* Nav Links */}
         <nav className="mt-2 flex-1 space-y-1 px-3">
-          {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
+          {navItems.map(({ id, label, icon: Icon }) => {
             const isActive = activeNav === id;
             return (
               <button
@@ -82,14 +111,19 @@ export function Layout({ route, onNavigate, progress, children }: LayoutProps) {
                 <Icon
                   className={`h-4 w-4 ${isActive ? 'text-teal-700' : 'text-slate-400'}`}
                 />
-                {label}
+                <span>{label}</span>
+                {id === 'admin' && (
+                  <span className="ml-auto rounded bg-teal-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-teal-800">
+                    Admin
+                  </span>
+                )}
               </button>
             );
           })}
         </nav>
 
         {/* Level & Streak Card */}
-        <div className="m-3 rounded-2xl border border-slate-200/80 bg-gradient-to-br from-slate-50 to-teal-50/40 p-4">
+        <div className="mx-3 mb-2 rounded-2xl border border-slate-200/80 bg-gradient-to-br from-slate-50 to-teal-50/40 p-4">
           <div className="flex items-center justify-between">
             <span className="inline-flex items-center gap-1 rounded-full bg-orange-100 px-2 py-0.5 text-xs font-semibold text-orange-700">
               <Flame className="h-3.5 w-3.5 fill-orange-500 text-orange-500" />
@@ -110,10 +144,64 @@ export function Layout({ route, onNavigate, progress, children }: LayoutProps) {
               style={{ width: `${Math.round(levelInfo.progress * 100)}%` }}
             />
           </div>
-          <p className="mt-1.5 text-[11px] text-slate-500">
-            {levelInfo.currentLevelXp} / {levelInfo.nextLevelXp} XP to next level
-          </p>
+          <div className="mt-1.5 flex items-center justify-between text-[11px] text-slate-500">
+            <span>
+              {levelInfo.currentLevelXp} / {levelInfo.nextLevelXp} XP
+            </span>
+            {syncStatus !== 'idle' && (
+              <span className="inline-flex items-center gap-1 text-[10px] font-semibold">
+                {syncStatus === 'offline' ? (
+                  <CloudOff className="h-3 w-3 text-amber-500" />
+                ) : (
+                  <Cloud
+                    className={`h-3 w-3 ${
+                      syncStatus === 'syncing' ? 'animate-pulse text-teal-500' : 'text-emerald-500'
+                    }`}
+                  />
+                )}
+                {syncStatus === 'syncing'
+                  ? 'Saving'
+                  : syncStatus === 'offline'
+                    ? 'Offline'
+                    : 'Synced'}
+              </span>
+            )}
+          </div>
         </div>
+
+        {/* Account Footer */}
+        {profile && (
+          <div className="border-t border-slate-100 p-3">
+            <div className="flex items-center gap-2.5 rounded-xl px-2 py-1.5">
+              {profile.avatar_url ? (
+                <img
+                  src={profile.avatar_url}
+                  alt=""
+                  className="h-8 w-8 rounded-full object-cover ring-1 ring-slate-200"
+                />
+              ) : (
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-teal-100 text-xs font-bold text-teal-800">
+                  {initials}
+                </div>
+              )}
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-xs font-bold text-slate-800">
+                  {profile.full_name || 'Learner'}
+                </div>
+                <div className="truncate text-[10px] text-slate-400">{profile.email}</div>
+              </div>
+              <button
+                type="button"
+                onClick={onSignOut}
+                title="Sign out"
+                aria-label="Sign out"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600"
+              >
+                <LogOut className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        )}
       </aside>
 
       {/* Mobile Top Header */}
@@ -139,6 +227,30 @@ export function Layout({ route, onNavigate, progress, children }: LayoutProps) {
             <Sparkles className="h-3.5 w-3.5" />
             {progress.xp} XP
           </span>
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={() => onNavigate('admin')}
+              className={`flex h-8 w-8 items-center justify-center rounded-lg ${
+                activeNav === 'admin'
+                  ? 'bg-teal-100 text-teal-800'
+                  : 'bg-slate-100 text-slate-600'
+              }`}
+              aria-label="Registered users"
+            >
+              <Shield className="h-4 w-4" />
+            </button>
+          )}
+          {profile && (
+            <button
+              type="button"
+              onClick={onSignOut}
+              className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-600 hover:bg-rose-50 hover:text-rose-600"
+              aria-label="Sign out"
+            >
+              <LogOut className="h-4 w-4" />
+            </button>
+          )}
         </div>
       </header>
 
@@ -151,7 +263,7 @@ export function Layout({ route, onNavigate, progress, children }: LayoutProps) {
 
       {/* Mobile Bottom Nav */}
       <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-slate-200/80 bg-white/95 px-2 py-2 backdrop-blur lg:hidden">
-        {NAV_ITEMS.slice(0, 5).map(({ id, label, icon: Icon }) => {
+        {BASE_NAV_ITEMS.slice(0, 5).map(({ id, label, icon: Icon }) => {
           const isActive = activeNav === id;
           return (
             <button

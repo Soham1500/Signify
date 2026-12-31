@@ -1,17 +1,29 @@
 import { useCallback, useState } from 'react';
+import { Hand, Loader2 } from 'lucide-react';
 import { Layout, type NavRoute } from './components/Layout';
 import { About } from './pages/About';
+import { AdminUsers } from './pages/AdminUsers';
+import { AuthPage } from './pages/AuthPage';
 import { Dashboard } from './pages/Dashboard';
 import { FreeRecognize } from './pages/FreeRecognize';
 import { Learn } from './pages/Learn';
 import { Practice } from './pages/Practice';
 import { Progress } from './pages/Progress';
 import { Quiz } from './pages/Quiz';
+import { useAuth } from './store/auth';
 import { useProgress } from './store/progress';
 
 export function App() {
-  const { state, recordPractice, recordQuizCompletion, updateSettings, resetProgress } =
-    useProgress();
+  const auth = useAuth();
+  const {
+    state,
+    syncStatus,
+    recordPractice,
+    recordQuizCompletion,
+    updateSettings,
+    resetProgress,
+  } = useProgress(auth.user?.id ?? null);
+
   const [route, setRoute] = useState<NavRoute>('dashboard');
   const [activeSignId, setActiveSignId] = useState('A');
   const [moduleFilter, setModuleFilter] = useState('all');
@@ -27,9 +39,53 @@ export function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
+  const handleSignOut = useCallback(async () => {
+    await auth.signOut();
+    setRoute('dashboard');
+  }, [auth]);
+
+  if (auth.loading) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center bg-[#F6F8F7] px-4 text-center">
+        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-teal-700 text-white shadow-sm">
+          <Hand className="h-7 w-7" />
+        </div>
+        <div className="mt-4 flex items-center gap-2 text-sm font-semibold text-slate-600">
+          <Loader2 className="h-4 w-4 animate-spin text-teal-600" />
+          Loading your Signify account…
+        </div>
+      </div>
+    );
+  }
+
+  // Require login / sign up before entering Signify
+  if (!auth.session) {
+    return (
+      <AuthPage
+        configured={auth.configured}
+        totalUsers={auth.totalUsers}
+        googleEnabled={auth.googleEnabled}
+        onSignIn={auth.signIn}
+        onSignUp={auth.signUp}
+        onSignInWithGoogle={auth.signInWithGoogle}
+        onResetPassword={auth.resetPassword}
+      />
+    );
+  }
+
+  const effectiveRoute: NavRoute = route === 'admin' && !auth.isAdmin ? 'dashboard' : route;
+
   return (
-    <Layout route={route} onNavigate={navigate} progress={state}>
-      {route === 'dashboard' && (
+    <Layout
+      route={effectiveRoute}
+      onNavigate={navigate}
+      progress={state}
+      profile={auth.profile}
+      isAdmin={auth.isAdmin}
+      syncStatus={syncStatus}
+      onSignOut={handleSignOut}
+    >
+      {effectiveRoute === 'dashboard' && (
         <Dashboard
           progress={state}
           onNavigate={navigate}
@@ -37,7 +93,7 @@ export function App() {
           onSelectModuleFilter={setModuleFilter}
         />
       )}
-      {route === 'learn' && (
+      {effectiveRoute === 'learn' && (
         <Learn
           progress={state}
           initialModuleFilter={moduleFilter}
@@ -45,7 +101,7 @@ export function App() {
           onPracticeSign={openPractice}
         />
       )}
-      {route === 'practice' && (
+      {effectiveRoute === 'practice' && (
         <Practice
           signId={activeSignId}
           progress={state}
@@ -55,14 +111,14 @@ export function App() {
           onUpdateSettings={updateSettings}
         />
       )}
-      {route === 'recognize' && (
+      {effectiveRoute === 'recognize' && (
         <FreeRecognize
           settings={state.settings}
           onUpdateSettings={updateSettings}
           onPracticeSign={openPractice}
         />
       )}
-      {route === 'quiz' && (
+      {effectiveRoute === 'quiz' && (
         <Quiz
           progress={state}
           onPracticeSign={openPractice}
@@ -71,7 +127,7 @@ export function App() {
           onUpdateSettings={updateSettings}
         />
       )}
-      {route === 'progress' && (
+      {effectiveRoute === 'progress' && (
         <Progress
           progress={state}
           onPracticeSign={openPractice}
@@ -79,7 +135,8 @@ export function App() {
           onResetProgress={resetProgress}
         />
       )}
-      {route === 'about' && <About />}
+      {effectiveRoute === 'admin' && auth.isAdmin && <AdminUsers />}
+      {effectiveRoute === 'about' && <About />}
     </Layout>
   );
 }
