@@ -19,7 +19,9 @@ const TOPICS: ContactTopic[] = [
   'Account / Login Help',
 ];
 
-const CONTACT_EMAIL = (import.meta.env.VITE_CONTACT_EMAIL as string | undefined)?.trim() || '';
+export const CONTACT_EMAIL =
+  (import.meta.env.VITE_CONTACT_EMAIL as string | undefined)?.trim() || 'ksoh7822@gmail.com';
+const FORMSUBMIT_ENDPOINT = `https://formsubmit.co/ajax/${encodeURIComponent(CONTACT_EMAIL)}`;
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 interface ContactFormProps {
@@ -46,6 +48,7 @@ export function ContactForm({
   const [needsFallback, setNeedsFallback] = useState(false);
   const [copied, setCopied] = useState(false);
   const [sent, setSent] = useState(false);
+  const [sentDetail, setSentDetail] = useState<string | null>(null);
 
   const formattedMessage = `From: ${name.trim()} <${email.trim()}>\nTopic: ${topic}\nSubject: ${subject.trim()}\n\n${message.trim()}`;
 
@@ -66,6 +69,7 @@ export function ContactForm({
     setError(null);
     setNeedsFallback(false);
     setSent(false);
+    setSentDetail(null);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -101,43 +105,92 @@ export function ContactForm({
       return;
     }
 
-    if (!isSupabaseConfigured || !supabase) {
-      setNeedsFallback(true);
-      setError('The message service is not connected right now. Use Copy Message below to save or send it.');
-      return;
-    }
-
     setSubmitting(true);
-    const { error: dbErr } = await supabase.from('contact_messages').insert({
-      user_id: userId ?? null,
-      name: cleanName.slice(0, 120),
-      email: cleanEmail.slice(0, 254),
-      topic,
-      subject: cleanSubject.slice(0, 150),
-      message: cleanMessage.slice(0, 2000),
-      status: 'new',
-      source: isSignifyAndroidApp() ? 'android-app' : 'web',
-    });
+    const source = isSignifyAndroidApp() ? 'android-app' : 'web';
+
+    const dbPromise =
+      isSupabaseConfigured && supabase
+        ? supabase
+            .from('contact_messages')
+            .insert({
+              user_id: userId ?? null,
+              name: cleanName.slice(0, 120),
+              email: cleanEmail.slice(0, 254),
+              topic,
+              subject: cleanSubject.slice(0, 150),
+              message: cleanMessage.slice(0, 2000),
+              status: 'new',
+              source,
+            })
+            .then(({ error: dbErr }) => ({ ok: !dbErr, error: dbErr }))
+        : Promise.resolve({ ok: false, error: { code: 'NO_DB', message: 'Supabase not configured.' } });
+
+    const emailPromise = fetch(FORMSUBMIT_ENDPOINT, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({
+        name: cleanName.slice(0, 120),
+        email: cleanEmail.slice(0, 254),
+        _replyto: cleanEmail.slice(0, 254),
+        _subject: `[Signify - ${topic}] ${cleanSubject.slice(0, 150)}`,
+        _template: 'table',
+        topic,
+        subject: cleanSubject.slice(0, 150),
+        message: cleanMessage.slice(0, 2000),
+        source,
+      }),
+    })
+      .then(async (res) => {
+        const data = (await res.json().catch(() => null)) as {
+          success?: boolean | string;
+          message?: string;
+        } | null;
+        const ok = res.ok && (data?.success === true || data?.success === 'true');
+        const msg = String(data?.message ?? '').toLowerCase();
+        if (ok) return { status: 'sent' as const };
+        if (msg.includes('activat')) return { status: 'activation' as const };
+        return { status: 'failed' as const };
+      })
+      .catch(() => ({ status: 'failed' as const }));
+
+    const [dbResult, emailResult] = await Promise.all([dbPromise, emailPromise]);
     setSubmitting(false);
 
-    if (dbErr) {
-      const missingTable =
-        dbErr.code === '42P01' ||
-        dbErr.code === 'PGRST205' ||
-        dbErr.message.toLowerCase().includes('contact_messages');
-      if (missingTable) {
-        setNeedsFallback(true);
-        setError(
-          'Contact inbox is not initialized in Supabase yet (run the latest supabase/schema.sql in SQL Editor). You can copy your message below meanwhile.',
-        );
-      } else {
-        setNeedsFallback(true);
-        setError(dbErr.message || 'Could not send message. Please try again shortly.');
-      }
+    if (emailResult.status === 'sent' && dbResult.ok) {
+      setSentDetail(
+        `Your message was emailed to ${CONTACT_EMAIL} and saved to the Signify Admin Inbox. We’ll reply to ${cleanEmail}.`,
+      );
+      setSent(true);
       return;
     }
 
-    setSent(true);
+    if (emailResult.status === 'sent') {
+      setSentDetail(
+        `Your message was emailed to ${CONTACT_EMAIL}. We’ll reply to ${cleanEmail}.`,
+      );
+      setSent(true);
+      return;
+    }
+
+    if (dbResult.ok) {
+      setSentDetail(
+        emailResult.status === 'activation'
+          ? `Your message was saved to the Signify Admin Inbox! (If this is the first email test, check ${CONTACT_EMAIL} to click the one-time activation link.)`
+          : `Your message was saved to the Signify Admin Inbox. You can also reach us directly at ${CONTACT_EMAIL}.`,
+      );
+      setSent(true);
+      return;
+    }
+
+    setNeedsFallback(true);
+    setError(
+      emailResult.status === 'activation'
+        ? `Email forwarding to ${CONTACT_EMAIL} needs one-time activation — check your inbox (and spam) for the activation link, or use Open in Email App below.`
+        : `Could not send automatically right now. Copy your message or email ${CONTACT_EMAIL} directly below.`,
+    );
   };
 
   if (sent) {
@@ -148,7 +201,8 @@ export function ContactForm({
         </div>
         <h3 className="mt-3 font-display text-xl font-bold text-slate-900">Message sent!</h3>
         <p className="mx-auto mt-1.5 max-w-md text-sm text-slate-600">
-          Thanks for reaching out{name.trim() ? `, ${name.trim()}` : ''}. Your message has been saved to the Signify team inbox — we&apos;ll reply to <strong>{email.trim()}</strong>.
+          {sentDetail ??
+            `Thanks for reaching out${name.trim() ? `, ${name.trim()}` : ''}. We'll reply to ${email.trim()}.`}
         </p>
         <button
           type="button"

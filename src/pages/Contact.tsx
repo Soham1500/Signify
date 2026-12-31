@@ -1,5 +1,5 @@
 import { HelpCircle, Mail, MessageSquare, ShieldCheck, Smartphone } from 'lucide-react';
-import { ContactForm } from '../components/ContactForm';
+import { CONTACT_EMAIL, ContactForm } from '../components/ContactForm';
 import type { UserProfile } from '../types/auth';
 
 interface ContactProps {
@@ -65,11 +65,28 @@ export function Contact({ userId, profile, onReplayGuide }: ContactProps) {
 
           <div className="rounded-3xl border border-emerald-200 bg-emerald-50/70 p-5 text-xs leading-relaxed text-emerald-950">
             <div className="flex items-center gap-2 font-display text-sm font-bold text-emerald-900">
-              <ShieldCheck className="h-4 w-4 text-emerald-700" />
-              Private Inbox
+              <Mail className="h-4 w-4 text-emerald-700" />
+              Direct Email
             </div>
             <p className="mt-1.5 text-emerald-900/90">
-              Messages are stored securely in Supabase and readable only by the Signify admin team. Other learners can never see your message or email.
+              All messages are sent straight to{' '}
+              <a
+                href={`mailto:${CONTACT_EMAIL}`}
+                className="font-bold text-teal-800 underline decoration-teal-400 underline-offset-2 hover:text-teal-950"
+              >
+                {CONTACT_EMAIL}
+              </a>{' '}
+              and archived privately in the Signify admin inbox.
+            </p>
+          </div>
+
+          <div className="rounded-3xl border border-slate-200/80 bg-white p-5 text-xs leading-relaxed text-slate-600 shadow-sm">
+            <div className="flex items-center gap-2 font-display text-sm font-bold text-slate-900">
+              <ShieldCheck className="h-4 w-4 text-teal-700" />
+              Private Inbox
+            </div>
+            <p className="mt-1.5">
+              Other learners can never see your message or email address.
             </p>
           </div>
 
