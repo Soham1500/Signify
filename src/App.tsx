@@ -13,6 +13,7 @@ import { Quiz } from './pages/Quiz';
 import { Sentences } from './pages/Sentences';
 import { TextToSign } from './pages/TextToSign';
 import { useAuth } from './store/auth';
+import { CameraProvider } from './store/camera';
 import { useProgress } from './store/progress';
 
 export function App() {
@@ -86,85 +87,87 @@ export function App() {
   const effectiveRoute: NavRoute = route === 'admin' && !auth.isAdmin ? 'dashboard' : route;
 
   return (
-    <Layout
-      route={effectiveRoute}
-      onNavigate={navigate}
-      progress={state}
-      profile={auth.profile}
-      isAdmin={auth.isAdmin}
-      syncStatus={syncStatus}
-      onSignOut={handleSignOut}
-    >
-      {effectiveRoute === 'dashboard' && (
-        <Dashboard
-          progress={state}
-          onNavigate={navigate}
-          onPracticeSign={openPractice}
-          onSelectModuleFilter={setModuleFilter}
-        />
-      )}
-      {effectiveRoute === 'learn' && (
-        <Learn
-          progress={state}
-          initialModuleFilter={moduleFilter}
-          onChangeModuleFilter={setModuleFilter}
-          onPracticeSign={openPractice}
-        />
-      )}
-      {effectiveRoute === 'practice' && (
-        <Practice
-          signId={activeSignId}
-          progress={state}
-          onSelectSign={openPractice}
-          onBack={() => navigate('learn')}
-          onRecordPractice={recordPractice}
-          onUpdateSettings={updateSettings}
-        />
-      )}
-      {effectiveRoute === 'sentences' && (
-        <Sentences
-          userId={auth.user?.id ?? null}
-          progress={state}
-          onToggleStudied={toggleSentenceStudied}
-          onTeachInSigns={openInTranslator}
-        />
-      )}
-      {effectiveRoute === 'translate' && (
-        <TextToSign
-          progress={state}
-          initialText={translatorSeed}
-          onPracticeSign={openPractice}
-          onRecordPractice={recordPractice}
-          onUpdateSettings={updateSettings}
-          onMarkSentenceStudied={toggleSentenceStudied}
-        />
-      )}
-      {effectiveRoute === 'recognize' && (
-        <FreeRecognize
-          settings={state.settings}
-          onUpdateSettings={updateSettings}
-          onPracticeSign={openPractice}
-        />
-      )}
-      {effectiveRoute === 'quiz' && (
-        <Quiz
-          progress={state}
-          onPracticeSign={openPractice}
-          onRecordPractice={recordPractice}
-          onRecordQuizCompletion={recordQuizCompletion}
-          onUpdateSettings={updateSettings}
-        />
-      )}
-      {effectiveRoute === 'progress' && (
-        <Progress
-          progress={state}
-          onPracticeSign={openPractice}
-          onUpdateSettings={updateSettings}
-          onResetProgress={resetProgress}
-        />
-      )}
-      {effectiveRoute === 'admin' && auth.isAdmin && <AdminUsers />}
-      {effectiveRoute === 'about' && <About />}
-    </Layout>
+    <CameraProvider>
+      <Layout
+        route={effectiveRoute}
+        onNavigate={navigate}
+        progress={state}
+        profile={auth.profile}
+        isAdmin={auth.isAdmin}
+        syncStatus={syncStatus}
+        onSignOut={handleSignOut}
+      >
+        {effectiveRoute === 'dashboard' && (
+          <Dashboard
+            progress={state}
+            onNavigate={navigate}
+            onPracticeSign={openPractice}
+            onSelectModuleFilter={setModuleFilter}
+          />
+        )}
+        {effectiveRoute === 'learn' && (
+          <Learn
+            progress={state}
+            initialModuleFilter={moduleFilter}
+            onChangeModuleFilter={setModuleFilter}
+            onPracticeSign={openPractice}
+          />
+        )}
+        {effectiveRoute === 'practice' && (
+          <Practice
+            signId={activeSignId}
+            progress={state}
+            onSelectSign={openPractice}
+            onBack={() => navigate('learn')}
+            onRecordPractice={recordPractice}
+            onUpdateSettings={updateSettings}
+          />
+        )}
+        {effectiveRoute === 'sentences' && (
+          <Sentences
+            userId={auth.user?.id ?? null}
+            progress={state}
+            onToggleStudied={toggleSentenceStudied}
+            onTeachInSigns={openInTranslator}
+          />
+        )}
+        {effectiveRoute === 'translate' && (
+          <TextToSign
+            progress={state}
+            initialText={translatorSeed}
+            onPracticeSign={openPractice}
+            onRecordPractice={recordPractice}
+            onUpdateSettings={updateSettings}
+            onMarkSentenceStudied={toggleSentenceStudied}
+          />
+        )}
+        {effectiveRoute === 'recognize' && (
+          <FreeRecognize
+            settings={state.settings}
+            onUpdateSettings={updateSettings}
+            onPracticeSign={openPractice}
+          />
+        )}
+        {effectiveRoute === 'quiz' && (
+          <Quiz
+            progress={state}
+            onPracticeSign={openPractice}
+            onRecordPractice={recordPractice}
+            onRecordQuizCompletion={recordQuizCompletion}
+            onUpdateSettings={updateSettings}
+          />
+        )}
+        {effectiveRoute === 'progress' && (
+          <Progress
+            progress={state}
+            onPracticeSign={openPractice}
+            onUpdateSettings={updateSettings}
+            onResetProgress={resetProgress}
+          />
+        )}
+        {effectiveRoute === 'admin' && auth.isAdmin && <AdminUsers />}
+        {effectiveRoute === 'about' && <About />}
+      </Layout>
+    </CameraProvider>
   );
 }

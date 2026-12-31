@@ -145,6 +145,7 @@ export function FreeRecognize({
           mirror={settings.mirrorCamera}
           showGhost={false}
           showSkeleton={settings.showSkeleton}
+          autoStart={true}
           onToggleMirror={() => onUpdateSettings({ mirrorCamera: !settings.mirrorCamera })}
           onToggleSkeleton={() => onUpdateSettings({ showSkeleton: !settings.showSkeleton })}
           onClassify={handleClassify}

@@ -51,7 +51,7 @@ export function Practice({
   const [hideDemo, setHideDemo] = useState(false);
   const [activeTab, setActiveTab] = useState<'coach' | 'guide'>('coach');
   const [attemptKey, setAttemptKey] = useState(0);
-  const [autoNext, setAutoNext] = useState(false);
+  const [autoNext, setAutoNext] = useState(true);
   const autoNextTimerRef = useRef<number | null>(null);
 
   // Reset UI when switching signs
@@ -149,7 +149,7 @@ export function Practice({
         </div>
 
         <div className="flex items-center gap-2">
-          <label className="hidden cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-[11px] font-semibold text-slate-600 sm:inline-flex">
+          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-[11px] font-semibold text-slate-600">
             <input
               type="checkbox"
               checked={autoNext}
@@ -209,6 +209,7 @@ export function Practice({
               </div>
               <p className="text-xs text-emerald-800">
                 Similarity score: <span className="font-bold">{matchedScore}%</span> • Your best: {Math.max(matchedScore, sp?.bestScore ?? 0)}%
+                {autoNext && nextSign ? ` • Moving to ${nextSign.label}…` : ''}
               </p>
             </div>
           </div>
@@ -240,10 +241,11 @@ export function Practice({
         {/* Left: Live Webcam Stage */}
         <div className="space-y-3">
           <WebcamStage
-            key={`${sign.id}-${attemptKey}`}
             mode="practice"
             targetSign={sign}
+            stepKey={`${sign.id}-${attemptKey}`}
             mirror={progress.settings.mirrorCamera}
+            autoStart={true}
             showGhost={progress.settings.showGhost && !hideDemo}
             showSkeleton={progress.settings.showSkeleton}
             onToggleMirror={() =>

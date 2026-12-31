@@ -24,6 +24,7 @@ import type {
 import { ProgressRing } from './ProgressRing';
 import { SignIllustration } from './SignIllustration';
 import { SIGN_POSES } from '../data/signPoses';
+import { useSharedCamera } from '../store/camera';
 
 interface WebcamStageProps {
   mode: 'practice' | 'classify';
@@ -61,8 +62,9 @@ export function WebcamStage({
   onClassify,
   onHoldComplete,
   holdDurationMs = 850,
-  autoStart = false,
+  autoStart = true,
 }: WebcamStageProps) {
+  const sharedCamera = useSharedCamera();
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -116,15 +118,13 @@ export function WebcamStage({
     motionTrackerRef.current.reset(targetSign?.rules.motion ?? null);
   }, [targetSign?.id, targetSign?.rules.motion, stepKey]);
 
-  const stopCamera = useCallback(() => {
+  // Detach this view's RAF loop & video element WITHOUT killing the shared app-wide MediaStream
+  const detachView = useCallback(() => {
     if (rafRef.current !== null) {
       cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
     }
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach((track) => track.stop());
-      streamRef.current = null;
-    }
+    streamRef.current = null;
     if (videoRef.current) {
       videoRef.current.srcObject = null;
     }
@@ -136,8 +136,14 @@ export function WebcamStage({
     setHoldProgress(0);
     setHandDetected(false);
     setCameraActive(false);
-    setStatus('idle');
   }, []);
+
+  // Explicit Stop button releases the real hardware camera light
+  const stopCamera = useCallback(() => {
+    detachView();
+    sharedCamera.stopStream();
+    setStatus('idle');
+  }, [detachView, sharedCamera]);
 
   const runLoop = useCallback(async () => {
     let landmarker;
@@ -271,52 +277,52 @@ export function WebcamStage({
     rafRef.current = requestAnimationFrame(tick);
   }, []);
 
+  const attachStream = useCallback(
+    async (liveStream: MediaStream) => {
+      if (streamRef.current === liveStream && rafRef.current !== null) return;
+      detachView();
+      setErrorMsg(null);
+      setUploadedPreview(null);
+      setStatus('loading');
+      streamRef.current = liveStream;
+      if (videoRef.current) {
+        videoRef.current.srcObject = liveStream;
+        try {
+          await videoRef.current.play();
+        } catch {
+          // autoplay rejection can happen silently; video starts once user interacts
+        }
+      }
+      setCameraActive(true);
+      await runLoop();
+    },
+    [detachView, runLoop],
+  );
+
   const startCamera = useCallback(async () => {
     setErrorMsg(null);
     setUploadedPreview(null);
     setStatus('loading');
 
-    if (!navigator.mediaDevices?.getUserMedia) {
+    const liveStream = await sharedCamera.ensureStream();
+    if (!liveStream) {
+      detachView();
       setStatus('error');
-      setErrorMsg('Your browser does not support webcam access here. Try uploading a hand photo instead.');
+      setErrorMsg(
+        sharedCamera.error ??
+          'Camera permission was denied. Allow webcam access in your browser bar, or upload a hand photo below.',
+      );
       return;
     }
 
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: {
-          facingMode: 'user',
-          width: { ideal: 960 },
-          height: { ideal: 720 },
-        },
-        audio: false,
-      });
-      streamRef.current = stream;
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        await videoRef.current.play();
-      }
-      setCameraActive(true);
-      await runLoop();
-    } catch (err) {
-      stopCamera();
-      setStatus('error');
-      const name = err instanceof Error ? err.name : '';
-      if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
-        setErrorMsg('Camera permission was denied. Allow webcam access in your browser bar, or upload a hand photo below.');
-      } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
-        setErrorMsg('No webcam detected on this device. Connect a camera or upload a hand photo to test AI evaluation.');
-      } else {
-        setErrorMsg('Could not start the webcam. You can still test Signify by uploading a hand photo below.');
-      }
-    }
-  }, [runLoop, stopCamera]);
+    await attachStream(liveStream);
+  }, [attachStream, detachView, sharedCamera]);
 
   // Allow users without a camera to upload a photo and run real MediaPipe inference!
   const handlePhotoUpload = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    stopCamera();
+    detachView();
     setErrorMsg(null);
     setStatus('loading');
 
@@ -380,16 +386,49 @@ export function WebcamStage({
       setErrorMsg(err instanceof Error ? err.message : 'Failed to analyze image.');
     }
     e.target.value = '';
-  }, [mode, onClassify, onEvaluation, showSkeleton, stopCamera, targetSign]);
+  }, [detachView, mode, onClassify, onEvaluation, showSkeleton, targetSign]);
 
+  // Attach shared live stream automatically whenever entering any camera exercise (asks permission ONCE!)
   useEffect(() => {
-    if (autoStart) {
-      startCamera();
+    if (sharedCamera.stream && !uploadedPreview) {
+      attachStream(sharedCamera.stream);
+      return;
     }
+    if (
+      autoStart &&
+      !sharedCamera.userStopped &&
+      sharedCamera.permissionState !== 'denied' &&
+      !uploadedPreview
+    ) {
+      sharedCamera.ensureStream().then((s) => {
+        if (s) attachStream(s);
+        else setStatus('idle');
+      });
+    }
+  }, [
+    attachStream,
+    autoStart,
+    sharedCamera.ensureStream,
+    sharedCamera.permissionState,
+    sharedCamera.stream,
+    sharedCamera.userStopped,
+    uploadedPreview,
+  ]);
+
+  // Keep error message synced if permission fails in the shared provider
+  useEffect(() => {
+    if (sharedCamera.error && !cameraActive && !uploadedPreview) {
+      setErrorMsg(sharedCamera.error);
+      setStatus('error');
+    }
+  }, [cameraActive, sharedCamera.error, uploadedPreview]);
+
+  // Clean up only this view's RAF loop on unmount — keep the shared stream warm!
+  useEffect(() => {
     return () => {
-      stopCamera();
+      detachView();
     };
-  }, [autoStart, startCamera, stopCamera]);
+  }, [detachView]);
 
   const scoreTone =
     liveScore === null

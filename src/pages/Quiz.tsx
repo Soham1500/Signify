@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   CheckCircle2,
@@ -58,6 +58,16 @@ export function Quiz({
   const [showHint, setShowHint] = useState(false);
   const [evaluation, setEvaluation] = useState<EvaluationResult | null>(null);
   const [roundPassedScore, setRoundPassedScore] = useState<number | null>(null);
+  const [autoNext, setAutoNext] = useState(true);
+  const autoNextTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (autoNextTimerRef.current !== null) {
+        window.clearTimeout(autoNextTimerRef.current);
+      }
+    };
+  }, []);
 
   const currentSign = deck[index] ? SIGN_MAP[deck[index]] : null;
 
@@ -112,8 +122,22 @@ export function Quiz({
       setRoundPassedScore(score);
       playSuccessChime(progress.settings.soundEnabled);
       onRecordPractice(currentSign.id, score, true, showHint ? 10 : currentSign.xpReward);
+
+      if (autoNext) {
+        if (autoNextTimerRef.current !== null) {
+          window.clearTimeout(autoNextTimerRef.current);
+        }
+        autoNextTimerRef.current = window.setTimeout(() => {
+          advance({
+            signId: currentSign.id,
+            passed: true,
+            usedHint: showHint,
+            score,
+          });
+        }, 950);
+      }
     },
-    [currentSign, onRecordPractice, progress.settings.soundEnabled, roundPassedScore, showHint],
+    [advance, autoNext, currentSign, onRecordPractice, progress.settings.soundEnabled, roundPassedScore, showHint],
   );
 
   if (phase === 'setup') {
@@ -289,8 +313,17 @@ export function Quiz({
             Show: {currentSign?.label}
           </h1>
         </div>
-        <div className="flex items-center gap-2">
-          <div className="h-2.5 w-32 overflow-hidden rounded-full bg-slate-200">
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600">
+            <input
+              type="checkbox"
+              checked={autoNext}
+              onChange={(e) => setAutoNext(e.target.checked)}
+              className="h-3.5 w-3.5 rounded accent-teal-600"
+            />
+            Auto-next
+          </label>
+          <div className="h-2.5 w-28 overflow-hidden rounded-full bg-slate-200">
             <div
               className="h-full rounded-full bg-teal-600 transition-all"
               style={{ width: `${((index + (roundPassedScore !== null ? 1 : 0)) / deck.length) * 100}%` }}
@@ -311,6 +344,7 @@ export function Quiz({
           <div className="flex items-center gap-2.5 text-sm font-bold text-emerald-900">
             <CheckCircle2 className="h-5 w-5 text-emerald-600" />
             Correct! {currentSign.label} matched at {roundPassedScore}%
+            {autoNext ? (index + 1 >= deck.length ? ' — opening results…' : ' — next sign…') : ''}
           </div>
           <button
             type="button"
@@ -333,10 +367,11 @@ export function Quiz({
       <div className="grid gap-5 lg:grid-cols-[1.35fr_1fr] lg:items-start">
         {currentSign && (
           <WebcamStage
-            key={`${currentSign.id}-${index}`}
             mode="practice"
             targetSign={currentSign}
+            stepKey={`${currentSign.id}-${index}`}
             mirror={progress.settings.mirrorCamera}
+            autoStart={true}
             showGhost={showHint && progress.settings.showGhost}
             showSkeleton={progress.settings.showSkeleton}
             onToggleMirror={() =>

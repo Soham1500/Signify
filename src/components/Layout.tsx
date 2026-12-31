@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import {
   BarChart3,
   BookOpen,
   Camera,
+  CheckCircle2,
   Cloud,
   CloudOff,
   FileText,
@@ -14,7 +16,9 @@ import {
   Shield,
   Sparkles,
   Trophy,
+  X,
 } from 'lucide-react';
+import { useSharedCamera } from '../store/camera';
 import { getLevelInfo } from '../store/progress';
 import type { UserProfile } from '../types/auth';
 import type { UserProgressState } from '../types/sign';
@@ -63,8 +67,14 @@ export function Layout({
   onSignOut,
   children,
 }: LayoutProps) {
+  const sharedCamera = useSharedCamera();
+  const [bannerDismissed, setBannerDismissed] = useState(false);
   const levelInfo = getLevelInfo(progress.xp);
   const activeNav: NavRoute = route === 'practice' ? 'learn' : route;
+  const handleLogout = () => {
+    sharedCamera.stopStream();
+    onSignOut();
+  };
 
   const navItems = isAdmin
     ? [
@@ -209,7 +219,7 @@ export function Layout({
               </div>
               <button
                 type="button"
-                onClick={onSignOut}
+                onClick={handleLogout}
                 title="Sign out"
                 aria-label="Sign out"
                 className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600"
@@ -261,7 +271,7 @@ export function Layout({
           {profile && (
             <button
               type="button"
-              onClick={onSignOut}
+              onClick={handleLogout}
               className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-600 hover:bg-rose-50 hover:text-rose-600"
               aria-label="Sign out"
             >
@@ -274,6 +284,47 @@ export function Layout({
       {/* Main Content */}
       <main className="flex-1 pb-24 lg:ml-64 lg:pb-10">
         <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+          {/* One-time camera permission banner (asks once for the entire session) */}
+          {route === 'dashboard' &&
+            !bannerDismissed &&
+            !sharedCamera.stream &&
+            !sharedCamera.userStopped &&
+            sharedCamera.permissionState !== 'denied' && (
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-teal-200 bg-teal-50/90 px-4 py-3 text-xs text-teal-950 shadow-xs">
+                <div className="flex items-center gap-2.5">
+                  <Camera className="h-4 w-4 shrink-0 text-teal-700" />
+                  <span>
+                    <strong>Enable camera once:</strong> Allow webcam access a single time and jump across every lesson, sentence, and quiz without being asked again.
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={sharedCamera.requesting}
+                    onClick={() => sharedCamera.ensureStream()}
+                    className="rounded-xl bg-teal-700 px-3 py-1.5 font-bold text-white hover:bg-teal-800 disabled:opacity-60"
+                  >
+                    {sharedCamera.requesting ? 'Requesting…' : 'Allow Camera Once'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setBannerDismissed(true)}
+                    aria-label="Dismiss camera prompt"
+                    className="rounded-lg p-1 text-teal-700 hover:bg-teal-100"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+            )}
+
+          {sharedCamera.stream && route === 'dashboard' && (
+            <div className="mb-4 inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-emerald-800 ring-1 ring-emerald-200">
+              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+              Camera enabled once for all exercises
+            </div>
+          )}
+
           {children}
         </div>
       </main>

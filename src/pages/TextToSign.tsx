@@ -72,6 +72,7 @@ export function TextToSign({
   const [stepScores, setStepScores] = useState<Record<number, number>>({});
   const [justCompleted, setJustCompleted] = useState<{ label: string; score: number; nextLabel?: string } | null>(null);
   const [sentenceFinished, setSentenceFinished] = useState(false);
+  const [sessionGen, setSessionGen] = useState(0);
   const advanceTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -150,6 +151,7 @@ export function TextToSign({
     setJustCompleted(null);
     setSentenceFinished(false);
     setEvaluation(null);
+    setSessionGen((g) => g + 1);
   };
 
   const handleCameraHoldComplete = useCallback(
@@ -484,7 +486,7 @@ export function TextToSign({
             <WebcamStage
               mode="practice"
               targetSign={activeStep.sign}
-              stepKey={activeStep.key}
+              stepKey={`${sessionGen}-${activeStep.key}`}
               mirror={progress.settings.mirrorCamera}
               showGhost={progress.settings.showGhost}
               showSkeleton={progress.settings.showSkeleton}
