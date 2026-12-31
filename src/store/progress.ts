@@ -1,0 +1,225 @@
+import { useCallback, useEffect, useState } from 'react';
+import type { UserProgressState, UserSettings } from '../types/sign';
+
+const STORAGE_KEY = 'signify_progress_v1';
+
+export function todayKey(date = new Date()): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export function getLevelInfo(xp: number): {
+  level: number;
+  title: string;
+  currentLevelXp: number;
+  nextLevelXp: number;
+  progress: number;
+} {
+  const thresholds = [0, 100, 250, 450, 700, 1000, 1400, 1900, 2500];
+  const titles = [
+    'Curious Beginner',
+    'Finger Speller',
+    'Handshape Explorer',
+    'Steady Signer',
+    'Fluent Practitioner',
+    'ASL Enthusiast',
+    'Sign Craftsman',
+    'Visual Communicator',
+    'ASL Champion',
+  ];
+  let level = 1;
+  for (let i = 1; i < thresholds.length; i++) {
+    if (xp >= thresholds[i]) level = i + 1;
+  }
+  const base = thresholds[level - 1] ?? 0;
+  const next = thresholds[level] ?? base + 600;
+  const currentLevelXp = xp - base;
+  const needed = Math.max(1, next - base);
+  return {
+    level,
+    title: titles[Math.min(level - 1, titles.length - 1)],
+    currentLevelXp,
+    nextLevelXp: needed,
+    progress: Math.min(1, currentLevelXp / needed),
+  };
+}
+
+export function getDefaultProgress(): UserProgressState {
+  return {
+    xp: 0,
+    streak: 0,
+    bestStreak: 0,
+    lastActiveDate: null,
+    signs: {},
+    dailyLog: {},
+    quizHighScore: 0,
+    quizzesCompleted: 0,
+    settings: {
+      mirrorCamera: true,
+      showGhost: true,
+      showSkeleton: true,
+      soundEnabled: true,
+      dailyGoalXp: 100,
+    },
+  };
+}
+
+function daysBetween(a: string, b: string): number {
+  const da = new Date(`${a}T00:00:00`);
+  const db = new Date(`${b}T00:00:00`);
+  return Math.round((db.getTime() - da.getTime()) / 86400000);
+}
+
+export function loadProgress(): UserProgressState {
+  if (typeof window === 'undefined') return getDefaultProgress();
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return getDefaultProgress();
+    const parsed = JSON.parse(raw) as Partial<UserProgressState>;
+    const defaults = getDefaultProgress();
+    return {
+      ...defaults,
+      ...parsed,
+      signs: parsed.signs ?? {},
+      dailyLog: parsed.dailyLog ?? {},
+      settings: {
+        ...defaults.settings,
+        ...(parsed.settings ?? {}),
+      },
+    };
+  } catch {
+    return getDefaultProgress();
+  }
+}
+
+export function useProgress() {
+  const [state, setState] = useState<UserProgressState>(() => loadProgress());
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [state]);
+
+  const recordPractice = useCallback(
+    (signId: string, score: number, masteredNow: boolean, xpEarned: number) => {
+      const today = todayKey();
+      const nowIso = new Date().toISOString();
+
+      setState((prev) => {
+        const existing = prev.signs[signId] ?? {
+          attempts: 0,
+          successes: 0,
+          bestScore: 0,
+          totalScore: 0,
+          mastered: false,
+          lastPracticedAt: nowIso,
+        };
+
+        const wasMastered = existing.mastered;
+        const gainedXp = masteredNow && !wasMastered ? xpEarned : Math.max(5, Math.round(xpEarned * 0.25));
+
+        let nextStreak = prev.streak;
+        if (!prev.lastActiveDate) {
+          nextStreak = 1;
+        } else if (prev.lastActiveDate === today) {
+          nextStreak = Math.max(1, prev.streak);
+        } else if (daysBetween(prev.lastActiveDate, today) === 1) {
+          nextStreak = prev.streak + 1;
+        } else {
+          nextStreak = 1;
+        }
+
+        const log = prev.dailyLog[today] ?? { date: today, xp: 0, practices: 0, mastered: 0 };
+
+        return {
+          ...prev,
+          xp: prev.xp + gainedXp,
+          streak: nextStreak,
+          bestStreak: Math.max(prev.bestStreak, nextStreak),
+          lastActiveDate: today,
+          signs: {
+            ...prev.signs,
+            [signId]: {
+              attempts: existing.attempts + 1,
+              successes: existing.successes + (masteredNow ? 1 : 0),
+              bestScore: Math.max(existing.bestScore, score),
+              totalScore: existing.totalScore + score,
+              mastered: wasMastered || masteredNow,
+              lastPracticedAt: nowIso,
+            },
+          },
+          dailyLog: {
+            ...prev.dailyLog,
+            [today]: {
+              date: today,
+              xp: log.xp + gainedXp,
+              practices: log.practices + 1,
+              mastered: log.mastered + (masteredNow && !wasMastered ? 1 : 0),
+            },
+          },
+        };
+      });
+    },
+    [],
+  );
+
+  const recordQuizCompletion = useCallback((correctCount: number, totalCount: number, bonusXp: number) => {
+    const today = todayKey();
+    setState((prev) => {
+      const pct = totalCount > 0 ? Math.round((correctCount / totalCount) * 100) : 0;
+      const log = prev.dailyLog[today] ?? { date: today, xp: 0, practices: 0, mastered: 0 };
+      let nextStreak = prev.streak;
+      if (!prev.lastActiveDate || daysBetween(prev.lastActiveDate, today) > 1) {
+        nextStreak = 1;
+      } else if (daysBetween(prev.lastActiveDate, today) === 1) {
+        nextStreak = prev.streak + 1;
+      } else {
+        nextStreak = Math.max(1, prev.streak);
+      }
+
+      return {
+        ...prev,
+        xp: prev.xp + bonusXp,
+        streak: nextStreak,
+        bestStreak: Math.max(prev.bestStreak, nextStreak),
+        lastActiveDate: today,
+        quizzesCompleted: prev.quizzesCompleted + 1,
+        quizHighScore: Math.max(prev.quizHighScore, pct),
+        dailyLog: {
+          ...prev.dailyLog,
+          [today]: {
+            ...log,
+            xp: log.xp + bonusXp,
+          },
+        },
+      };
+    });
+  }, []);
+
+  const updateSettings = useCallback((patch: Partial<UserSettings>) => {
+    setState((prev) => ({
+      ...prev,
+      settings: {
+        ...prev.settings,
+        ...patch,
+      },
+    }));
+  }, []);
+
+  const resetProgress = useCallback(() => {
+    setState(getDefaultProgress());
+  }, []);
+
+  return {
+    state,
+    recordPractice,
+    recordQuizCompletion,
+    updateSettings,
+    resetProgress,
+  };
+}
